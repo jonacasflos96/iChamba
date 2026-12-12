@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "iChamba"
+description = "iChamba conecta a personas en México que necesitan trabajos técnicos pequeños en casa con técnicos verificados, con perfiles públicos, precios claros en MXN y registro directo."
+version = "1.0.0"
+id = "artifacts/ichamba"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21414
+
+[services.development]
+run = "pnpm --filter @workspace/ichamba run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ichamba", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/ichamba/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21414"
+BASE_PATH = "/"
