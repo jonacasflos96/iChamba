@@ -10,10 +10,10 @@ export type Trade = typeof Trade[keyof typeof Trade];
 
 
 export const Trade = {
-  Albañilería: 'Albañilería',
-  Plomería: 'Plomería',
-  Electricidad: 'Electricidad',
-  Pintura: 'Pintura',
-  Carpintería: 'Carpintería',
-  Reparaciones_generales: 'Reparaciones generales',
+  Masonry: 'Masonry',
+  Plumbing: 'Plumbing',
+  Electrical: 'Electrical',
+  Painting: 'Painting',
+  Carpentry: 'Carpentry',
+  General_repairs: 'General repairs',
 } as const;

@@ -16,8 +16,8 @@ import NotFound from '@/pages/not-found';
 import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
 const queryClient = new QueryClient();
-const trades: Trade[] = ['Albañilería', 'Plomería', 'Electricidad', 'Pintura', 'Carpintería', 'Reparaciones generales'];
-const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+const trades: Trade[] = ['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'];
+const money = new Intl.NumberFormat('en-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code', maximumFractionDigits: 0 });
 
 function Header() {
   return (
@@ -26,9 +26,9 @@ function Header() {
         <Link href="/" className="brand" data-testid="link-home">
           <span className="brand-mark" aria-hidden="true">i</span><span>iChamba</span>
         </Link>
-        <nav className="nav-actions" aria-label="Navegación principal">
-          <Link href="/" className="nav-link" data-testid="link-directory">Encontrar técnico</Link>
-          <Link href="/registro" className="nav-cta" data-testid="link-register">Ofrece tus servicios</Link>
+        <nav className="nav-actions" aria-label="Main navigation">
+          <Link href="/" className="nav-link" data-testid="link-directory">Find a technician</Link>
+          <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
         </nav>
       </div>
     </header>
@@ -36,16 +36,16 @@ function Header() {
 }
 
 function tradeClass(trade: string) {
-  if (trade === 'Plomería') return 'plomeria';
-  if (trade === 'Electricidad') return 'electricidad';
-  if (trade === 'Pintura') return 'pintura';
-  if (trade === 'Carpintería') return 'carpinteria';
-  if (trade === 'Reparaciones generales') return 'reparaciones';
+  if (trade === 'Plumbing') return 'plomeria';
+  if (trade === 'Electrical') return 'electricidad';
+  if (trade === 'Painting') return 'pintura';
+  if (trade === 'Carpentry') return 'carpinteria';
+  if (trade === 'General repairs') return 'reparaciones';
   return '';
 }
 
 function TechnicianCard({ technician, index }: { technician: Technician; index: number }) {
-  const initials = technician.firstName.trim().slice(0, 1).toLocaleUpperCase('es-MX');
+  const initials = technician.firstName.trim().slice(0, 1).toLocaleUpperCase('en-US');
   return (
     <article className="tech-card" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }} data-testid={`card-technician-${technician.id}`}>
       <div className={`portrait ${tradeClass(technician.trade)}`} aria-hidden="true">
@@ -57,11 +57,11 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
           <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>{technician.firstName}</h2>
           <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
         </div>
-      <div className="card-price">Desde <strong>{money.format(technician.startingPriceMxn)} MXN</strong></div>
+      <div className="card-price">From <strong>{money.format(technician.startingPriceMxn)}</strong></div>
       </div>
       <p className="card-trade">{technician.trade}</p>
       <p className="card-description">{technician.description}</p>
-      <div className="card-experience"><Wrench size={14} aria-hidden="true" /> {technician.yearsExperience} {technician.yearsExperience === 1 ? 'año' : 'años'} de experiencia</div>
+      <div className="card-experience"><Wrench size={14} aria-hidden="true" /> {technician.yearsExperience} {technician.yearsExperience === 1 ? 'year' : 'years'} of experience</div>
     </article>
   );
 }
@@ -73,14 +73,14 @@ function TechnicianSkeleton() {
 function Directory() {
   const query = useListTechnicians();
   const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey(), retry: 1 } });
-  const [tradeFilter, setTradeFilter] = useState('Todos');
+  const [tradeFilter, setTradeFilter] = useState('All');
   const [searchText, setSearchText] = useState('');
   const technicians = query.data ?? [];
   const filtered = useMemo(() => {
-    const normalized = searchText.trim().toLocaleLowerCase('es-MX');
+    const normalized = searchText.trim().toLocaleLowerCase('en-US');
     return technicians.filter((person) => {
-      const byTrade = tradeFilter === 'Todos' || person.trade === tradeFilter;
-      const bySearch = !normalized || `${person.firstName} ${person.trade} ${person.zone} ${person.description}`.toLocaleLowerCase('es-MX').includes(normalized);
+      const byTrade = tradeFilter === 'All' || person.trade === tradeFilter;
+      const bySearch = !normalized || `${person.firstName} ${person.trade} ${person.zone} ${person.description}`.toLocaleLowerCase('en-US').includes(normalized);
       return byTrade && bySearch;
     });
   }, [technicians, tradeFilter, searchText]);
@@ -89,54 +89,54 @@ function Directory() {
     <main className="directory">
       <section className="intro">
         <div>
-          <p className="eyebrow">Tu hogar, en buenas manos</p>
-          <h1>Arreglos de casa.<br />Gente de confianza.</h1>
-          <p className="intro-copy">Encuentra a quien sabe resolverlo. Conoce su experiencia y el precio inicial de una visita antes de elegir.</p>
+          <p className="eyebrow">Your home, in good hands</p>
+          <h1>Home repairs.<br />People you can trust.</h1>
+          <p className="intro-copy">Find someone who knows how to fix it. Compare experience and starting prices before you choose.</p>
         </div>
-        <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Perfiles claros. Precios sin sorpresas.</span></div>
+        <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Clear profiles. No pricing surprises.</span></div>
       </section>
-      <section className="filters" aria-label="Filtros de técnicos">
-        <div className="trade-filters" role="group" aria-label="Filtrar por oficio">
-          {['Todos', ...trades].map((trade) => <button key={trade} className={`filter-chip ${tradeFilter === trade ? 'active' : ''}`} onClick={() => setTradeFilter(trade)} aria-pressed={tradeFilter === trade} data-testid={`filter-${trade.toLocaleLowerCase('es-MX').replaceAll(' ', '-')}`}>{trade}</button>)}
+      <section className="filters" aria-label="Technician filters">
+        <div className="trade-filters" role="group" aria-label="Filter by trade">
+          {['All', ...trades].map((trade) => <button key={trade} className={`filter-chip ${tradeFilter === trade ? 'active' : ''}`} onClick={() => setTradeFilter(trade)} aria-pressed={tradeFilter === trade} data-testid={`filter-${trade.toLocaleLowerCase('en-US').replaceAll(' ', '-')}`}>{trade}</button>)}
         </div>
         <label className="search-box">
           <Search size={16} aria-hidden="true" />
-          <span className="sr-only">Buscar por nombre, oficio o zona</span>
-          <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Nombre, oficio o zona" data-testid="input-search" />
+          <span className="sr-only">Search by name, trade, or area</span>
+          <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Name, trade, or area" data-testid="input-search" />
         </label>
       </section>
       <p className="results-line" data-testid="text-results-count">
-        {query.isLoading ? 'Buscando técnicos cerca de ti…' : `${filtered.length} ${filtered.length === 1 ? 'técnico disponible' : 'técnicos disponibles'}`}
+        {query.isLoading ? 'Finding technicians near you…' : `${filtered.length} ${filtered.length === 1 ? 'technician available' : 'technicians available'}`}
       </p>
       {query.isLoading ? (
-        <div className="tech-grid" aria-label="Cargando técnicos">{[0, 1, 2, 3, 4, 5].map((item) => <TechnicianSkeleton key={item} />)}</div>
+        <div className="tech-grid" aria-label="Loading technicians">{[0, 1, 2, 3, 4, 5].map((item) => <TechnicianSkeleton key={item} />)}</div>
       ) : query.isError ? (
         <div className="state-panel" role="alert">
           <span className="state-icon"><CircleAlert size={21} /></span>
-          <h2>No pudimos cargar los perfiles</h2>
-          <p>Revisa tu conexión e inténtalo de nuevo. Tus búsquedas te esperan.</p>
-          <button className="retry-button" onClick={() => query.refetch()} data-testid="button-retry">Volver a intentar</button>
+          <h2>We couldn’t load the profiles</h2>
+          <p>Check your connection and try again.</p>
+          <button className="retry-button" onClick={() => query.refetch()} data-testid="button-retry">Try again</button>
         </div>
       ) : technicians.length === 0 ? (
         <div className="state-panel">
           <span className="state-icon"><Wrench size={20} /></span>
-          <h2>Estamos empezando por tu zona</h2>
-          <p>Aún no hay perfiles publicados. Si haces trabajos en casa, puedes ser de los primeros en registrarte.</p>
-          <Link href="/registro" className="nav-cta" data-testid="link-empty-register">Registrar mi perfil</Link>
+          <h2>We’re just getting started in your area</h2>
+          <p>No profiles have been published yet. If you do home repairs, you can be one of the first to join.</p>
+          <Link href="/registro" className="nav-cta" data-testid="link-empty-register">Create my profile</Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="state-panel">
           <span className="state-icon"><Search size={20} /></span>
-          <h2>No encontramos coincidencias</h2>
-          <p>Prueba con otro oficio, nombre o zona, o quita algunos filtros.</p>
-          <button className="retry-button" onClick={() => { setTradeFilter('Todos'); setSearchText(''); }} data-testid="button-clear-filters">Limpiar filtros</button>
+          <h2>No matches found</h2>
+          <p>Try another trade, name, or area, or remove some filters.</p>
+          <button className="retry-button" onClick={() => { setTradeFilter('All'); setSearchText(''); }} data-testid="button-clear-filters">Clear filters</button>
         </div>
       ) : (
         <div className="tech-grid" aria-live="polite">{filtered.map((technician, index) => <TechnicianCard key={technician.id} technician={technician} index={index} />)}</div>
       )}
       <footer className="directory-footer">
-        <span>iChamba · Oficios de confianza, cerca de casa.</span>
-        <span>{health.data?.status === 'ok' ? 'Servicio disponible' : 'Hecho para la vida de barrio'} · <Link href="/registro">¿Eres técnico? Regístrate</Link></span>
+        <span>iChamba · Trusted local trades, close to home.</span>
+        <span>{health.data?.status === 'ok' ? 'Service available' : 'Made for neighborhood life'} · <Link href="/registro">Are you a technician? Join</Link></span>
       </footer>
     </main>
   );
@@ -153,27 +153,27 @@ type FormValues = {
 };
 
 const questions = [
-  { label: '¿Cómo te llamas?', hint: 'Solo tu nombre de pila. Así te conocerán tus clientes.', field: 'firstName' },
-  { label: '¿Cuál es tu oficio principal?', hint: 'Elige el servicio que mejor describe lo que haces.', field: 'trade' },
-  { label: '¿En qué zona trabajas?', hint: 'Colonia, municipio o alcaldía. Sé tan específico como quieras.', field: 'zone' },
-  { label: '¿A qué número te pueden escribir?', hint: 'Usaremos WhatsApp para que las personas contacten contigo. No se mostrará en el directorio.', field: 'whatsappPhone' },
-  { label: '¿Cuántos años llevas en el oficio?', hint: 'Cuenta tu experiencia total, no solo desde que trabajas por tu cuenta.', field: 'yearsExperience' },
-  { label: '¿Cuál es tu precio inicial?', hint: 'El costo mínimo de una visita o trabajo sencillo, en pesos mexicanos.', field: 'startingPriceMxn' },
-  { label: 'Cuéntanos un poco de tu trabajo', hint: '¿Qué reparas? ¿Qué pueden esperar las personas al trabajar contigo? (Máximo 280 caracteres)', field: 'description' },
-  { label: 'Así se verá tu perfil', hint: 'Revisa que todo esté bien antes de publicarlo.', field: 'review' },
+  { label: 'What’s your first name?', hint: 'Just your first name. This is how customers will know you.', field: 'firstName' },
+  { label: 'What trade do you specialize in?', hint: 'Choose the service that best describes your work.', field: 'trade' },
+  { label: 'Where do you work?', hint: 'Add your neighborhood, borough, or city. Be as specific as you like.', field: 'zone' },
+  { label: 'What number can customers reach you at?', hint: 'We’ll use WhatsApp so people can contact you. Your number won’t appear in the directory.', field: 'whatsappPhone' },
+  { label: 'How many years of experience do you have?', hint: 'Count all your experience, not just the years you’ve worked independently.', field: 'yearsExperience' },
+  { label: 'What is your starting price?', hint: 'Your minimum price for a typical visit or small job, in Mexican pesos.', field: 'startingPriceMxn' },
+  { label: 'Tell us about your work', hint: 'What do you repair? What can customers expect when they work with you? (Up to 280 characters)', field: 'description' },
+  { label: 'Review your profile', hint: 'Make sure everything looks right before you publish.', field: 'review' },
 ] as const;
 
 const emptyValues: FormValues = { firstName: '', trade: '', zone: '', whatsappPhone: '', yearsExperience: '', startingPriceMxn: '', description: '' };
 
 function validateStep(step: number, values: FormValues): string {
   switch (step) {
-    case 0: return values.firstName.trim().length < 2 ? 'Escribe al menos 2 caracteres para tu nombre.' : values.firstName.trim().length > 80 ? 'El nombre debe tener 80 caracteres o menos.' : '';
-    case 1: return values.trade ? '' : 'Elige el oficio que mejor te representa.';
-    case 2: return values.zone.trim().length < 3 ? 'Escribe una zona de al menos 3 caracteres.' : values.zone.trim().length > 120 ? 'La zona debe tener 120 caracteres o menos.' : '';
-    case 3: return /^[+]?[\d\s()-]{10,20}$/.test(values.whatsappPhone.trim()) ? '' : 'Escribe un número válido de 10 a 20 caracteres.';
-    case 4: return values.yearsExperience !== '' && Number.isInteger(Number(values.yearsExperience)) && Number(values.yearsExperience) >= 0 && Number(values.yearsExperience) <= 70 ? '' : 'Ingresa un número entero entre 0 y 70 años.';
-    case 5: return values.startingPriceMxn !== '' && Number.isInteger(Number(values.startingPriceMxn)) && Number(values.startingPriceMxn) >= 1 && Number(values.startingPriceMxn) <= 1000000 ? '' : 'Ingresa un precio entero entre $1 y $1,000,000 MXN.';
-    case 6: return values.description.trim().length === 0 ? 'Cuéntanos brevemente qué tipo de trabajo realizas.' : values.description.trim().length > 280 ? 'Tu descripción debe tener 280 caracteres o menos.' : '';
+    case 0: return values.firstName.trim().length < 2 ? 'Enter at least 2 characters for your name.' : values.firstName.trim().length > 80 ? 'Your name must be 80 characters or fewer.' : '';
+    case 1: return values.trade ? '' : 'Choose the trade that best describes your work.';
+    case 2: return values.zone.trim().length < 3 ? 'Enter an area with at least 3 characters.' : values.zone.trim().length > 120 ? 'Your area must be 120 characters or fewer.' : '';
+    case 3: return /^[+]?[\d\s()-]{10,20}$/.test(values.whatsappPhone.trim()) ? '' : 'Enter a valid WhatsApp number with 10 to 20 characters.';
+    case 4: return values.yearsExperience !== '' && Number.isInteger(Number(values.yearsExperience)) && Number(values.yearsExperience) >= 0 && Number(values.yearsExperience) <= 70 ? '' : 'Enter a whole number between 0 and 70 years.';
+    case 5: return values.startingPriceMxn !== '' && Number.isInteger(Number(values.startingPriceMxn)) && Number(values.startingPriceMxn) >= 1 && Number(values.startingPriceMxn) <= 1000000 ? '' : 'Enter a whole price between $1 and $1,000,000 MXN.';
+    case 6: return values.description.trim().length === 0 ? 'Briefly describe the work you do.' : values.description.trim().length > 280 ? 'Your description must be 280 characters or fewer.' : '';
     default: return '';
   }
 }
@@ -209,7 +209,7 @@ function Registration() {
       await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
       setFinished(true);
     } catch {
-      setError('No pudimos guardar tu perfil. Revisa tu conexión e inténtalo de nuevo.');
+      setError('We couldn’t save your profile. Check your connection and try again.');
     }
   };
 
@@ -228,12 +228,12 @@ function Registration() {
   if (finished) return <section className="success-view">
     <div className="success-inner">
       <span className="success-mark"><Check size={32} strokeWidth={2.5} /></span>
-      <p className="eyebrow">Ya eres parte de iChamba</p>
-      <h1>Gracias, {values.firstName.trim()}.</h1>
-      <p>Tu perfil quedó registrado. Muy pronto, alguien de tu zona podrá encontrarte para ese trabajo que necesita resolver.</p>
+      <p className="eyebrow">You’re part of iChamba</p>
+      <h1>Thank you, {values.firstName.trim()}.</h1>
+      <p>Your profile is registered. Soon, someone nearby can find you for the job they need help with.</p>
       <div className="success-actions">
-        <Link href="/" data-testid="link-thank-you-directory">Ver el directorio</Link>
-        <Link href="/" className="secondary" data-testid="link-thank-you-home">Volver al inicio</Link>
+        <Link href="/" data-testid="link-thank-you-directory">View the directory</Link>
+        <Link href="/" className="secondary" data-testid="link-thank-you-home">Back to home</Link>
       </div>
     </div>
   </section>;
@@ -255,37 +255,37 @@ function Registration() {
 
   return <main className="signup-wrap">
     <section className="signup-card" aria-labelledby="registration-title">
-      <div className="signup-top"><span>Registro de técnico</span><span>Paso {step + 1} de {questions.length}</span></div>
+      <div className="signup-top"><span>Technician sign-up</span><span>Step {step + 1} of {questions.length}</span></div>
       <div className="progress-track" aria-label={`Progreso: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
       <form onSubmit={handleFormSubmit} onKeyDown={handleFormKeyDown} noValidate>
         <div key={step} className="question-content">
         <p className="question-kicker">{String(step + 1).padStart(2, '0')} <span aria-hidden="true">/</span> 08</p>
         <h1 className="question-title" id="registration-title">{question.label}</h1>
         <p className="question-help">{question.hint}</p>
-        {step === 0 && <div><label className="sr-only" htmlFor="first-name">Tu nombre</label><input autoFocus id="first-name" className="answer-input" value={values.firstName} onChange={(event) => update('firstName', event.target.value)} placeholder="Escribe tu nombre…" maxLength={80} data-testid="input-first-name" /></div>}
-        {step === 1 && <div className="trade-options" role="group" aria-label="Selecciona tu oficio">{trades.map((trade, index) => <button key={trade} type="button" className={`trade-option ${values.trade === trade ? 'selected' : ''}`} onClick={() => { update('trade', trade); setError(''); }} aria-pressed={values.trade === trade} data-testid={`option-trade-${index}`}><span>{trade}</span><span className="option-number">{String(index + 1).padStart(2, '0')}</span></button>)}</div>}
-        {step === 2 && <div><label className="sr-only" htmlFor="zone">Tu zona de trabajo</label><input autoFocus id="zone" className="answer-input" value={values.zone} onChange={(event) => update('zone', event.target.value)} placeholder="Ej. Coyoacán, CDMX" maxLength={120} data-testid="input-zone" /></div>}
-        {step === 3 && <div><label className="sr-only" htmlFor="whatsapp">Número de WhatsApp</label><input autoFocus id="whatsapp" className="answer-input" type="tel" inputMode="tel" value={values.whatsappPhone} onChange={(event) => update('whatsappPhone', event.target.value)} placeholder="55 1234 5678" maxLength={20} data-testid="input-whatsapp" /></div>}
-        {step === 4 && <div><label className="sr-only" htmlFor="experience">Años de experiencia</label><input autoFocus id="experience" className="answer-input" type="number" min="0" max="70" step="1" value={values.yearsExperience} onChange={(event) => update('yearsExperience', event.target.value)} placeholder="Ej. 8" data-testid="input-experience" /><span className="question-help">años</span></div>}
-        {step === 5 && <div><label className="sr-only" htmlFor="price">Precio inicial en pesos mexicanos</label><input autoFocus id="price" className="answer-input" type="number" min="1" max="1000000" step="1" value={values.startingPriceMxn} onChange={(event) => update('startingPriceMxn', event.target.value)} placeholder="Ej. 350" data-testid="input-price" /><span className="question-help">MXN</span></div>}
-        {step === 6 && <div><label className="sr-only" htmlFor="description">Descripción de tu trabajo</label><textarea autoFocus id="description" className="answer-input answer-textarea" value={values.description} onChange={(event) => update('description', event.target.value)} placeholder="Me especializo en…" maxLength={280} data-testid="input-description" /><div className="question-help">{values.description.length} / 280 caracteres</div></div>}
+        {step === 0 && <div><label className="sr-only" htmlFor="first-name">Your first name</label><input autoFocus id="first-name" className="answer-input" value={values.firstName} onChange={(event) => update('firstName', event.target.value)} placeholder="Enter your name…" maxLength={80} data-testid="input-first-name" /></div>}
+        {step === 1 && <div className="trade-options" role="group" aria-label="Choose your trade">{trades.map((trade, index) => <button key={trade} type="button" className={`trade-option ${values.trade === trade ? 'selected' : ''}`} onClick={() => { update('trade', trade); setError(''); }} aria-pressed={values.trade === trade} data-testid={`option-trade-${index}`}><span>{trade}</span><span className="option-number">{String(index + 1).padStart(2, '0')}</span></button>)}</div>}
+        {step === 2 && <div><label className="sr-only" htmlFor="zone">Your work area</label><input autoFocus id="zone" className="answer-input" value={values.zone} onChange={(event) => update('zone', event.target.value)} placeholder="e.g., Mexico City - Coyoacán" maxLength={120} data-testid="input-zone" /></div>}
+        {step === 3 && <div><label className="sr-only" htmlFor="whatsapp">WhatsApp number</label><input autoFocus id="whatsapp" className="answer-input" type="tel" inputMode="tel" value={values.whatsappPhone} onChange={(event) => update('whatsappPhone', event.target.value)} placeholder="55 1234 5678" maxLength={20} data-testid="input-whatsapp" /></div>}
+        {step === 4 && <div><label className="sr-only" htmlFor="experience">Years of experience</label><input autoFocus id="experience" className="answer-input" type="number" min="0" max="70" step="1" value={values.yearsExperience} onChange={(event) => update('yearsExperience', event.target.value)} placeholder="e.g., 8" data-testid="input-experience" /><span className="question-help">years</span></div>}
+        {step === 5 && <div><label className="sr-only" htmlFor="price">Starting price in Mexican pesos</label><input autoFocus id="price" className="answer-input" type="number" min="1" max="1000000" step="1" value={values.startingPriceMxn} onChange={(event) => update('startingPriceMxn', event.target.value)} placeholder="e.g., 350" data-testid="input-price" /><span className="question-help">MXN</span></div>}
+        {step === 6 && <div><label className="sr-only" htmlFor="description">About your work</label><textarea autoFocus id="description" className="answer-input answer-textarea" value={values.description} onChange={(event) => update('description', event.target.value)} placeholder="I specialize in…" maxLength={280} data-testid="input-description" /><div className="question-help">{values.description.length} / 280 characters</div></div>}
         {isReview && <div className="review-box">
-          <ReviewRow label="Nombre" value={values.firstName.trim()} />
-          <ReviewRow label="Oficio" value={values.trade} />
-          <ReviewRow label="Zona" value={values.zone.trim()} />
+          <ReviewRow label="Name" value={values.firstName.trim()} />
+          <ReviewRow label="Trade" value={values.trade} />
+          <ReviewRow label="Area" value={values.zone.trim()} />
           <ReviewRow label="WhatsApp" value={values.whatsappPhone.trim()} />
-          <ReviewRow label="Experiencia" value={`${values.yearsExperience} ${Number(values.yearsExperience) === 1 ? 'año' : 'años'}`} />
-          <ReviewRow label="Precio inicial" value={`${money.format(Number(values.startingPriceMxn))} MXN`} />
-          <ReviewRow label="Sobre tu trabajo" value={values.description.trim() || 'Sin descripción'} />
+          <ReviewRow label="Experience" value={`${values.yearsExperience} ${Number(values.yearsExperience) === 1 ? 'year' : 'years'}`} />
+          <ReviewRow label="Starting price" value={money.format(Number(values.startingPriceMxn))} />
+          <ReviewRow label="About your work" value={values.description.trim() || 'No description'} />
         </div>}
         {error && <p className="step-error" role="alert" data-testid="text-form-error">{error}</p>}
-        {createTechnician.isError && !error && <p className="step-error" role="alert">Ocurrió un problema al guardar tu perfil.</p>}
+        {createTechnician.isError && !error && <p className="step-error" role="alert">There was a problem saving your profile.</p>}
         <div className="step-actions">
-          {step > 0 && <button type="button" className="back-button" onClick={() => { setError(''); setStep((current) => current - 1); }} data-testid="button-previous"><ChevronLeft size={16} /> Anterior</button>}
+          {step > 0 && <button type="button" className="back-button" onClick={() => { setError(''); setStep((current) => current - 1); }} data-testid="button-previous"><ChevronLeft size={16} /> Back</button>}
           <button type="submit" className="continue-button" disabled={createTechnician.isPending} data-testid={isReview ? 'button-publish' : 'button-continue'}>
-            {createTechnician.isPending ? 'Guardando…' : isReview ? 'Publicar mi perfil' : 'Continuar'} {!isReview && !createTechnician.isPending && <ChevronRight size={16} />}
+            {createTechnician.isPending ? 'Saving…' : isReview ? 'Publish my profile' : 'Continue'} {!isReview && !createTechnician.isPending && <ChevronRight size={16} />}
           </button>
-          {!isReview && <span className="enter-hint">Presiona Enter ↵</span>}
+          {!isReview && <span className="enter-hint">Press Enter ↵</span>}
         </div>
         </div>
       </form>

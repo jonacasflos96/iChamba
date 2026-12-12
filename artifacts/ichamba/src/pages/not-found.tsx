@@ -9,12 +9,12 @@ export default function NotFound() {
           <div className="flex mb-4 gap-2">
             <AlertCircle className="h-8 w-8 text-red-500" />
             <h1 className="text-2xl font-bold text-gray-900">
-              404 · Página no encontrada
+              404 · Page not found
             </h1>
           </div>
 
           <p className="mt-4 text-sm text-gray-600">
-            La página que buscas no existe o ya no está disponible.
+            The page you’re looking for doesn’t exist or is no longer available.
           </p>
         </CardContent>
       </Card>

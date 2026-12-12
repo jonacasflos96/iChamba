@@ -32,7 +32,7 @@ router.get("/technicians", async (_req, res): Promise<void> => {
 router.post("/technicians", async (req, res): Promise<void> => {
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    res.status(400).json({ error: "Revisa los datos del perfil." });
+    res.status(400).json({ error: "Please check the profile details." });
     return;
   }
 
@@ -50,13 +50,13 @@ router.post("/technicians", async (req, res): Promise<void> => {
   const parsed = CreateTechnicianBody.safeParse(normalizedBody);
 
   if (!parsed.success) {
-    res.status(400).json({ error: "Revisa los datos del perfil e inténtalo de nuevo." });
+    res.status(400).json({ error: "Please check the profile details and try again." });
     return;
   }
 
   const phoneDigits = parsed.data.whatsappPhone.replace(/\D/g, "");
   if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-    res.status(400).json({ error: "Escribe un número de WhatsApp válido." });
+    res.status(400).json({ error: "Enter a valid WhatsApp number." });
     return;
   }
 

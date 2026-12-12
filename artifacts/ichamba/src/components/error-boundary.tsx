@@ -40,10 +40,10 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
       <div className="max-w-lg w-full text-center">
         <h1 className="text-xl font-semibold text-gray-900">
-          Algo salió mal
+          Something went wrong
         </h1>
         <p className="mt-2 text-sm text-gray-600">
-          Esta parte de iChamba tuvo un problema. Puedes intentar cargarla de nuevo.
+          This part of iChamba ran into a problem. You can try loading it again.
         </p>
         {/* Dev only: messages can carry API responses and other internals. */}
         {import.meta.env.DEV ? (
@@ -56,7 +56,7 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
           onClick={resetError}
           className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
         >
-          Intentar de nuevo
+          Try again
         </button>
       </div>
     </div>

@@ -23,7 +23,7 @@ export const HealthCheckResponse = zod.object({
 export const ListTechniciansResponseItem = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
-  "trade": zod.enum(['Albañilería', 'Plomería', 'Electricidad', 'Pintura', 'Carpintería', 'Reparaciones generales']),
+  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
   "zone": zod.string(),
   "yearsExperience": zod.int(),
   "startingPriceMxn": zod.int(),
@@ -58,7 +58,7 @@ export const createTechnicianBodyDescriptionMax = 280;
 
 export const CreateTechnicianBody = zod.object({
   "firstName": zod.string().min(createTechnicianBodyFirstNameMin).max(createTechnicianBodyFirstNameMax),
-  "trade": zod.enum(['Albañilería', 'Plomería', 'Electricidad', 'Pintura', 'Carpintería', 'Reparaciones generales']),
+  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
   "zone": zod.string().min(createTechnicianBodyZoneMin).max(createTechnicianBodyZoneMax),
   "whatsappPhone": zod.string().min(createTechnicianBodyWhatsappPhoneMin).max(createTechnicianBodyWhatsappPhoneMax),
   "yearsExperience": zod.int().min(createTechnicianBodyYearsExperienceMin).max(createTechnicianBodyYearsExperienceMax),
@@ -69,7 +69,7 @@ export const CreateTechnicianBody = zod.object({
 export const CreateTechnicianResponse = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
-  "trade": zod.enum(['Albañilería', 'Plomería', 'Electricidad', 'Pintura', 'Carpintería', 'Reparaciones generales']),
+  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
   "zone": zod.string(),
   "yearsExperience": zod.int(),
   "startingPriceMxn": zod.int(),

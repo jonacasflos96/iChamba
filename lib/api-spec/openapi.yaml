@@ -75,12 +75,12 @@ components:
     Trade:
       type: string
       enum:
-        - Albañilería
-        - Plomería
-        - Electricidad
-        - Pintura
-        - Carpintería
-        - Reparaciones generales
+        - Masonry
+        - Plumbing
+        - Electrical
+        - Painting
+        - Carpentry
+        - General repairs
     TechnicianInput:
       type: object
       additionalProperties: false
