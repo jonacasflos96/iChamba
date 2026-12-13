@@ -86,8 +86,11 @@
 .site-shell { min-height: 100dvh; background: #fbfaf6; }
 .topbar { height: 82px; border-bottom: 1px solid #edf0ed; display:flex; align-items:center; }
 .topbar-inner { width:min(1240px, calc(100% - 48px)); margin:0 auto; display:flex; align-items:center; justify-content:space-between; }
-.brand { display:inline-flex; align-items:center; gap:10px; color:#174e36; text-decoration:none; font-size:21px; font-weight:700; letter-spacing:-1.1px; }
-.brand-mark { width:30px; height:30px; border-radius:10px 10px 10px 3px; background:#1b583d; color:white; display:grid; place-items:center; font-size:16px; letter-spacing:-1px; }
+.brand { display:inline-flex; align-items:center; text-decoration:none; }
+.brand-logo { display:block; width:168px; height:auto; max-height:56px; object-fit:contain; mix-blend-mode:multiply; }
+.admin-brand-logo { display:block; width:174px; height:auto; max-height:58px; flex:0 0 auto; object-fit:contain; mix-blend-mode:multiply; }
+.auth-brand-logo { display:block; width:156px; height:auto; max-height:52px; margin:0 auto 20px; object-fit:contain; mix-blend-mode:multiply; }
+.rating-brand-logo { display:block; width:160px; height:auto; max-height:54px; margin:0 auto 20px; object-fit:contain; mix-blend-mode:multiply; }
 .nav-actions { display:flex; gap:26px; align-items:center; }
 .nav-link { text-decoration:none; color:#31453a; font-size:14px; font-weight:500; }
 .nav-link:hover { color:#1b583d; }
@@ -303,7 +306,6 @@
 .admin-back { display:inline-flex; align-items:center; gap:7px; color:#54715e; text-decoration:none; font-weight:600; }
 .admin-back:hover { color:#1b583d; }
 .admin-header { display:flex; align-items:center; gap:16px; padding:36px 0 29px; }
-.admin-brand-mark { width:48px; height:48px; display:grid; place-items:center; border-radius:15px 15px 15px 5px; background:#1b583d; color:#fff; font-size:24px; font-weight:700; }
 .admin-kicker { margin:0 0 6px; color:#718b79; font-size:10px; font-weight:700; letter-spacing:.13em; }
 .admin-header h1 { margin:0; color:#193d2b; font-size:32px; letter-spacing:-1.3px; line-height:1.15; }
 .admin-header p:last-child { margin:6px 0 0; color:#78867d; font-size:13px; }
@@ -438,7 +440,8 @@
 @media (max-width:600px) {
   .topbar { height:70px; }
   .topbar-inner { width:calc(100% - 34px); }
-  .brand { flex-shrink:0; font-size:19px; }
+  .brand { flex-shrink:0; }
+  .brand-logo { width:110px; max-height:37px; }
   .nav-actions { flex:1; justify-content:flex-end; gap:8px; }
   .nav-link { font-size:11px; white-space:nowrap; }
   .nav-link[data-testid="link-directory"] { display:none; }
@@ -471,7 +474,7 @@
   .rating-form-foot { align-items:flex-start; }
   .admin-page { width:calc(100% - 32px); padding-top:17px; }
   .admin-header { align-items:flex-start; gap:12px; padding:28px 0 23px; }
-  .admin-brand-mark { width:42px; height:42px; flex:0 0 auto; }
+  .admin-brand-logo { width:144px; max-height:48px; }
   .admin-header h1 { font-size:27px; }
   .admin-header p:last-child { max-width:250px; line-height:1.5; }
   .my-requests-heading { align-items:flex-start; flex-direction:column; }

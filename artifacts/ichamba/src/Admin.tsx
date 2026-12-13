@@ -17,6 +17,7 @@ import {
 } from '@workspace/api-client-react';
 import type { AdminQuoteRequest, AdminTechnician, QuoteRequestStatus, TechnicianStatus } from '@workspace/api-client-react';
 import { Link } from 'wouter';
+import BrandLogo from '@/components/brand-logo';
 import AdminOverview from './AdminOverview';
 
 const technicianStatuses: TechnicianStatus[] = ['Pending', 'Verified', 'Suspended'];
@@ -202,7 +203,7 @@ export default function Admin() {
   const pendingCount = requestQuery.data?.filter((request) => request.status === 'New').length ?? 0;
   return <main className="admin-page">
     <div className="admin-topline"><Link href="/" className="admin-back"><ArrowLeft size={15} /> Directory</Link><span>iChamba / Operations</span></div>
-    <header className="admin-header"><div className="admin-brand-mark">i</div><div><p className="admin-kicker">NEIGHBORHOOD SERVICE DESK</p><h1>Operations</h1><p>Profiles, requests, and the people behind every repair.</p></div></header>
+    <header className="admin-header"><BrandLogo className="admin-brand-logo" /><div><p className="admin-kicker">NEIGHBORHOOD SERVICE DESK</p><h1>Operations</h1><p>Profiles, requests, and the people behind every repair.</p></div></header>
     <AdminOverview />
     <div className="admin-tabs" role="tablist" aria-label="Operations sections">
       <button type="button" role="tab" aria-selected={tab === 'technicians'} className={tab === 'technicians' ? 'active' : ''} onClick={() => setTab('technicians')} data-testid="tab-technicians"><UserRound size={16} /> Technician board</button>

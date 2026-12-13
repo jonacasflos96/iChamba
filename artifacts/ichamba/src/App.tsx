@@ -16,6 +16,7 @@ import {
 } from '@workspace/api-client-react';
 import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, MyQuoteRequest } from '@workspace/api-client-react';
 import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
+import BrandLogo from '@/components/brand-logo';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -55,7 +56,7 @@ function Header() {
     <header className="topbar">
       <div className="topbar-inner">
         <Link href="/" className="brand" data-testid="link-home">
-          <span className="brand-mark" aria-hidden="true">i</span><span>iChamba</span>
+          <BrandLogo />
         </Link>
         <nav className="nav-actions" aria-label="Main navigation">
           <Link href="/" className="nav-link" data-testid="link-directory">Find a technician</Link>
@@ -72,8 +73,11 @@ function Header() {
 
 function SignInGate({ title, text, returnTo }: { title: string; text: string; returnTo: string }) {
   const auth = useAuth();
+  const [location] = useLocation();
+  const standalonePage = location === '/admin' || location === '/rate';
   return <main className="auth-page">
     <section className="auth-card" aria-labelledby="auth-gate-title">
+      {standalonePage && <BrandLogo className="auth-brand-logo" />}
       <div className="auth-icon"><UserRound size={20} /></div>
       <p className="eyebrow">Secure account access</p>
       <h1 id="auth-gate-title">{title}</h1>
@@ -533,10 +537,11 @@ function PrivateRating() {
     }
   };
 
-  if (auth.isLoading) return <main className="rating-page"><section className="rating-card" role="status"><div className="rating-lock"><LockKeyhole size={19} /></div><RatingState title="Checking your sign-in" text="Your private rating is available to the account that made the request." testId="rating-auth-loading" /></section></main>;
+  if (auth.isLoading) return <main className="rating-page"><BrandLogo className="rating-brand-logo" /><section className="rating-card" role="status"><div className="rating-lock"><LockKeyhole size={19} /></div><RatingState title="Checking your sign-in" text="Your private rating is available to the account that made the request." testId="rating-auth-loading" /></section></main>;
   if (!auth.isAuthenticated) return <SignInGate title="Sign in to continue" text="Only the client who made this request can view or submit its rating." returnTo={returnTo} />;
 
   return <main className="rating-page">
+    <BrandLogo className="rating-brand-logo" />
     <section className="rating-card" aria-labelledby="rating-heading">
       <div className="rating-lock"><LockKeyhole size={19} /></div>
       <p className="eyebrow">Private customer feedback</p>
@@ -594,7 +599,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function AdminRoute() {
   const auth = useAuth();
-  if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
+  if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status"><BrandLogo className="auth-brand-logo" />Checking your sign-in…</section></main>;
   if (!auth.isAuthenticated) return <SignInGate
     title="Sign in to open operations"
     text="This area is restricted to the authorized iChamba administrator."
@@ -602,6 +607,7 @@ function AdminRoute() {
   />;
   if (auth.user?.username?.trim().toLocaleLowerCase('en-US') !== 'jonathanfloresc') {
     return <main className="auth-page"><section className="auth-card access-denied" role="alert">
+      <BrandLogo className="auth-brand-logo" />
       <div className="auth-icon"><CircleAlert size={20} /></div>
       <p className="eyebrow">Restricted area</p>
       <h1>Access denied</h1>
