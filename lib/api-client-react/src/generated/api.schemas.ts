@@ -132,6 +132,36 @@ export interface AdminTechnician {
   createdAt: string;
 }
 
+export interface AdminTechnicianStatusCount {
+  status: TechnicianStatus;
+  /** @minimum 0 */
+  count: number;
+}
+
+export interface AdminRequestStatusCount {
+  status: QuoteRequestStatus;
+  /** @minimum 0 */
+  count: number;
+}
+
+export interface AdminTradeCount {
+  trade: Trade;
+  /** @minimum 0 */
+  count: number;
+}
+
+export interface AdminSummary {
+  techniciansByStatus: AdminTechnicianStatusCount[];
+  requestsByStatus: AdminRequestStatusCount[];
+  /**
+     * @minimum 1
+     * @maximum 5
+     * @nullable
+     */
+  averageRating: number | null;
+  verifiedTechniciansByTrade: AdminTradeCount[];
+}
+
 export interface TechnicianStatusUpdate {
   status: TechnicianStatus;
 }

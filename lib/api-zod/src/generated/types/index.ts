@@ -7,7 +7,11 @@
  */
 
 export * from './adminQuoteRequest';
+export * from './adminRequestStatusCount';
+export * from './adminSummary';
 export * from './adminTechnician';
+export * from './adminTechnicianStatusCount';
+export * from './adminTradeCount';
 export * from './error';
 export * from './getRatingDetailsParams';
 export * from './healthStatus';

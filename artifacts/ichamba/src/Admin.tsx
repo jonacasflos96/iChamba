@@ -6,6 +6,7 @@ import { useSortable } from '@dnd-kit/react/sortable';
 import { move } from '@dnd-kit/helpers';
 import { ArrowLeft, CalendarDays, CircleAlert, GripVertical, MapPin, RefreshCw, ShieldCheck, UserRound, Wrench } from 'lucide-react';
 import {
+  getGetAdminSummaryQueryKey,
   getListAdminQuoteRequestsQueryKey,
   getListAdminTechniciansQueryKey,
   getListTechniciansQueryKey,
@@ -16,6 +17,7 @@ import {
 } from '@workspace/api-client-react';
 import type { AdminQuoteRequest, AdminTechnician, QuoteRequestStatus, TechnicianStatus } from '@workspace/api-client-react';
 import { Link } from 'wouter';
+import AdminOverview from './AdminOverview';
 
 const technicianStatuses: TechnicianStatus[] = ['Pending', 'Verified', 'Suspended'];
 const requestStatuses: QuoteRequestStatus[] = ['New', 'Quoted', 'Accepted', 'Completed'];
@@ -102,6 +104,7 @@ function TechnicianBoard() {
       await Promise.all([
         client.invalidateQueries({ queryKey: getListAdminTechniciansQueryKey() }),
         client.invalidateQueries({ queryKey: getListTechniciansQueryKey() }),
+        client.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() }),
       ]);
       setOptimistic(null);
     } catch {
@@ -176,7 +179,10 @@ function RequestsPanel() {
     setBusyId(id);
     try {
       await update.mutateAsync({ id, data: { status } });
-      await client.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() }),
+        client.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() }),
+      ]);
     } finally {
       setBusyId(null);
     }
@@ -197,6 +203,7 @@ export default function Admin() {
   return <main className="admin-page">
     <div className="admin-topline"><Link href="/" className="admin-back"><ArrowLeft size={15} /> Directory</Link><span>iChamba / Operations</span></div>
     <header className="admin-header"><div className="admin-brand-mark">i</div><div><p className="admin-kicker">NEIGHBORHOOD SERVICE DESK</p><h1>Operations</h1><p>Profiles, requests, and the people behind every repair.</p></div></header>
+    <AdminOverview />
     <div className="admin-tabs" role="tablist" aria-label="Operations sections">
       <button type="button" role="tab" aria-selected={tab === 'technicians'} className={tab === 'technicians' ? 'active' : ''} onClick={() => setTab('technicians')} data-testid="tab-technicians"><UserRound size={16} /> Technician board</button>
       <button type="button" role="tab" aria-selected={tab === 'requests'} className={tab === 'requests' ? 'active' : ''} onClick={() => setTab('requests')} data-testid="tab-requests"><CalendarDays size={16} /> Requests{pendingCount > 0 && <span className="tab-count">{pendingCount}</span>}</button>

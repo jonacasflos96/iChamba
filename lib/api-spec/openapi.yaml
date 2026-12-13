@@ -79,6 +79,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AdminTechnician"
+  /admin/summary:
+    get:
+      operationId: getAdminSummary
+      tags: [technicians]
+      summary: Get dashboard metrics for administration
+      responses:
+        "200":
+          description: Technician, request, rating, and trade metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
   /admin/technicians/{id}/status:
     patch:
       operationId: updateTechnicianStatus
@@ -452,6 +464,53 @@ components:
         - description
         - status
         - createdAt
+    AdminTechnicianStatusCount:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/TechnicianStatus"
+        count:
+          type: integer
+          minimum: 0
+      required: [status, count]
+    AdminRequestStatusCount:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/QuoteRequestStatus"
+        count:
+          type: integer
+          minimum: 0
+      required: [status, count]
+    AdminTradeCount:
+      type: object
+      properties:
+        trade:
+          $ref: "#/components/schemas/Trade"
+        count:
+          type: integer
+          minimum: 0
+      required: [trade, count]
+    AdminSummary:
+      type: object
+      properties:
+        techniciansByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTechnicianStatusCount"
+        requestsByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminRequestStatusCount"
+        averageRating:
+          type: [number, "null"]
+          minimum: 1
+          maximum: 5
+        verifiedTechniciansByTrade:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTradeCount"
+      required: [techniciansByStatus, requestsByStatus, averageRating, verifiedTechniciansByTrade]
     TechnicianStatusUpdate:
       type: object
       additionalProperties: false

@@ -120,6 +120,37 @@ export const ListAdminTechniciansResponse = zod.array(ListAdminTechniciansRespon
 
 
 /**
+ * @summary Get dashboard metrics for administration
+ */
+export const getAdminSummaryResponseTechniciansByStatusItemCountMin = 0;
+
+export const getAdminSummaryResponseRequestsByStatusItemCountMin = 0;
+
+export const getAdminSummaryResponseAverageRatingMin = 1;
+export const getAdminSummaryResponseAverageRatingMax = 5;
+
+export const getAdminSummaryResponseVerifiedTechniciansByTradeItemCountMin = 0;
+
+
+
+export const GetAdminSummaryResponse = zod.object({
+  "techniciansByStatus": zod.array(zod.object({
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "count": zod.int().min(getAdminSummaryResponseTechniciansByStatusItemCountMin)
+})),
+  "requestsByStatus": zod.array(zod.object({
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "count": zod.int().min(getAdminSummaryResponseRequestsByStatusItemCountMin)
+})),
+  "averageRating": zod.number().min(getAdminSummaryResponseAverageRatingMin).max(getAdminSummaryResponseAverageRatingMax).nullable(),
+  "verifiedTechniciansByTrade": zod.array(zod.object({
+  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "count": zod.int().min(getAdminSummaryResponseVerifiedTechniciansByTradeItemCountMin)
+}))
+})
+
+
+/**
  * @summary Update a technician status
  */
 export const UpdateTechnicianStatusParams = zod.object({

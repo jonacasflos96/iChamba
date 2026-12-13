@@ -26,6 +26,7 @@ iChamba connects people in Mexico who need small home repairs with local technic
 - `lib/db/src/schema/` — PostgreSQL table definitions
 - `artifacts/api-server/src/routes/` — technician, quote-request, and admin API routes
 - `artifacts/ichamba/src/App.tsx` and `src/Admin.tsx` — public pages and `/admin`
+- `artifacts/ichamba/src/AdminOverview.tsx` — admin metrics, trade chart, and CSV exports
 - `artifacts/ichamba/src/index.css` — shared styles and responsive layout
 
 ## Architecture decisions
@@ -41,6 +42,7 @@ iChamba connects people in Mexico who need small home repairs with local technic
 - Customers browse verified profiles and submit a quote request with their area, repair details, and preferred date.
 - The directory shows average ratings, completed-job counts, and up to three recent comments; customers can filter by trade/area and sort by rating or starting price.
 - `/admin` provides a technician status board and a quote-request status list.
+- `/admin` also shows counts by status, the average customer rating, verified technicians by trade, and downloadable technician/request CSVs.
 
 ## User preferences
 

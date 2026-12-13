@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { desc, eq } from "drizzle-orm";
-import { db, quoteRequestsTable, techniciansTable } from "@workspace/db";
+import { avg, count, desc, eq } from "drizzle-orm";
+import { db, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
 import {
+  GetAdminSummaryResponse,
   ListAdminQuoteRequestsResponse,
   ListAdminTechniciansResponse,
   UpdateQuoteRequestStatusBody,
@@ -26,6 +27,46 @@ const quoteRequestFields = {
   technicianFirstName: techniciansTable.firstName,
   technicianTrade: techniciansTable.trade,
 };
+
+router.get("/admin/summary", async (_req, res): Promise<void> => {
+  const [technicianRows, requestRows, ratingRows, tradeRows] = await Promise.all([
+    db.select({ status: techniciansTable.status, count: count() }).from(techniciansTable).groupBy(techniciansTable.status),
+    db.select({ status: quoteRequestsTable.status, count: count() }).from(quoteRequestsTable).groupBy(quoteRequestsTable.status),
+    db.select({ averageRating: avg(ratingsTable.stars) }).from(ratingsTable),
+    db.select({ trade: techniciansTable.trade, count: count() })
+      .from(techniciansTable)
+      .where(eq(techniciansTable.status, "Verified"))
+      .groupBy(techniciansTable.trade),
+  ]);
+
+  const technicianCounts = new Map(technicianRows.map((row) => [row.status, Number(row.count)]));
+  const requestCounts = new Map(requestRows.map((row) => [row.status, Number(row.count)]));
+  const verifiedTradeCounts = new Map(tradeRows.map((row) => [row.trade, Number(row.count)]));
+  const average = ratingRows[0]?.averageRating;
+
+  res.json(GetAdminSummaryResponse.parse({
+    techniciansByStatus: ["Pending", "Verified", "Suspended"].map((status) => ({
+      status,
+      count: technicianCounts.get(status) ?? 0,
+    })),
+    requestsByStatus: ["New", "Quoted", "Accepted", "Completed"].map((status) => ({
+      status,
+      count: requestCounts.get(status) ?? 0,
+    })),
+    averageRating: average == null ? null : Math.round(Number(average) * 10) / 10,
+    verifiedTechniciansByTrade: [
+      "Masonry",
+      "Plumbing",
+      "Electrical",
+      "Painting",
+      "Carpentry",
+      "General repairs",
+    ].map((trade) => ({
+      trade,
+      count: verifiedTradeCounts.get(trade) ?? 0,
+    })),
+  }));
+});
 
 router.get("/admin/technicians", async (_req, res): Promise<void> => {
   const rows = await db
