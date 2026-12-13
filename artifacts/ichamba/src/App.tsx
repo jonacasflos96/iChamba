@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import {
@@ -237,13 +237,16 @@ function Directory() {
 
   return (
     <main className="directory">
-      <section className="intro">
-        <div>
+      <section
+        className="intro"
+        style={{ '--hero-background': `url("${import.meta.env.BASE_URL}hero-technician.webp")` } as CSSProperties}
+      >
+        <div className="intro-content">
           <p className="eyebrow">Your home, in good hands</p>
-          <h1>Home repairs.<br />People you can trust.</h1>
+          <h1>Home repairs.<br />People you can <span className="hero-emphasis">trust.</span></h1>
           <p className="intro-copy">Find someone who knows how to fix it. Compare experience and starting prices before you choose.</p>
+          <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Clear profiles. No pricing surprises.</span></div>
         </div>
-        <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Clear profiles. No pricing surprises.</span></div>
       </section>
       <section className="filters" aria-label="Technician filters">
         <div className="trade-filters" role="group" aria-label="Filter by trade">
