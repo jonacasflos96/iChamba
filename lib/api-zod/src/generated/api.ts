@@ -20,6 +20,20 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary List public technician profiles
  */
+export const listTechniciansResponseAverageRatingMin = 1;
+export const listTechniciansResponseAverageRatingMax = 5;
+
+export const listTechniciansResponseCompletedJobsMin = 0;
+
+export const listTechniciansResponseRecentCommentsItemStarsMin = 1;
+export const listTechniciansResponseRecentCommentsItemStarsMax = 5;
+
+export const listTechniciansResponseRecentCommentsItemCommentMax = 200;
+
+export const listTechniciansResponseRecentCommentsMax = 3;
+
+
+
 export const ListTechniciansResponseItem = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
@@ -29,6 +43,13 @@ export const ListTechniciansResponseItem = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "averageRating": zod.number().min(listTechniciansResponseAverageRatingMin).max(listTechniciansResponseAverageRatingMax).nullable(),
+  "completedJobs": zod.int().min(listTechniciansResponseCompletedJobsMin),
+  "recentComments": zod.array(zod.object({
+  "stars": zod.int().min(listTechniciansResponseRecentCommentsItemStarsMin).max(listTechniciansResponseRecentCommentsItemStarsMax),
+  "comment": zod.string().max(listTechniciansResponseRecentCommentsItemCommentMax),
+  "createdAt": zod.coerce.date()
+})).max(listTechniciansResponseRecentCommentsMax),
   "createdAt": zod.coerce.date()
 })
 export const ListTechniciansResponse = zod.array(ListTechniciansResponseItem)
@@ -148,6 +169,11 @@ export const CreateQuoteRequestBody = zod.object({
   "preferredDate": zod.coerce.date()
 })
 
+export const createQuoteRequestResponseTwoRatingTokenMin = 40;
+export const createQuoteRequestResponseTwoRatingTokenMax = 60;
+
+
+
 export const CreateQuoteRequestResponse = zod.object({
   "id": zod.int(),
   "technicianId": zod.int(),
@@ -156,6 +182,79 @@ export const CreateQuoteRequestResponse = zod.object({
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
   "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "ratingToken": zod.string().min(createQuoteRequestResponseTwoRatingTokenMin).max(createQuoteRequestResponseTwoRatingTokenMax)
+}))
+
+
+/**
+ * @summary Get the status of a private rating link
+ */
+export const getRatingDetailsQueryTokenMin = 40;
+export const getRatingDetailsQueryTokenMax = 60;
+
+
+
+export const GetRatingDetailsQueryParams = zod.object({
+  "token": zod.coerce.string().min(getRatingDetailsQueryTokenMin).max(getRatingDetailsQueryTokenMax)
+})
+
+export const getRatingDetailsResponseRatingOneStarsMin = 1;
+export const getRatingDetailsResponseRatingOneStarsMax = 5;
+
+export const getRatingDetailsResponseRatingOneCommentMax = 200;
+
+
+
+export const GetRatingDetailsResponse = zod.object({
+  "requestStatus": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "technicianFirstName": zod.string(),
+  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "preferredDate": zod.coerce.date(),
+  "rating": zod.union([zod.object({
+  "stars": zod.int().min(getRatingDetailsResponseRatingOneStarsMin).max(getRatingDetailsResponseRatingOneStarsMax),
+  "comment": zod.string().max(getRatingDetailsResponseRatingOneCommentMax),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Submit a rating for a completed request
+ */
+export const submitRatingQueryTokenMin = 40;
+export const submitRatingQueryTokenMax = 60;
+
+
+
+export const SubmitRatingQueryParams = zod.object({
+  "token": zod.coerce.string().min(submitRatingQueryTokenMin).max(submitRatingQueryTokenMax)
+})
+
+export const submitRatingBodyStarsMin = 1;
+export const submitRatingBodyStarsMax = 5;
+
+export const submitRatingBodyCommentMin = 1;
+export const submitRatingBodyCommentMax = 200;
+
+
+
+export const SubmitRatingBody = zod.object({
+  "stars": zod.int().min(submitRatingBodyStarsMin).max(submitRatingBodyStarsMax),
+  "comment": zod.string().min(submitRatingBodyCommentMin).max(submitRatingBodyCommentMax)
+})
+
+export const submitRatingResponseStarsMin = 1;
+export const submitRatingResponseStarsMax = 5;
+
+export const submitRatingResponseCommentMax = 200;
+
+
+
+export const SubmitRatingResponse = zod.object({
+  "stars": zod.int().min(submitRatingResponseStarsMin).max(submitRatingResponseStarsMax),
+  "comment": zod.string().max(submitRatingResponseCommentMax),
   "createdAt": zod.coerce.date()
 })
 

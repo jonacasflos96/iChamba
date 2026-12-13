@@ -19,3 +19,4 @@
 
 export * from "./technicians";
 export * from "./quote-requests";
+export * from "./ratings";

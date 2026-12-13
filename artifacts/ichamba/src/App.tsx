@@ -1,16 +1,19 @@
 import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3 } from 'lucide-react';
 import {
   getHealthCheckQueryKey,
+  getGetRatingDetailsQueryKey,
   getListAdminQuoteRequestsQueryKey,
   getListTechniciansQueryKey,
   useCreateTechnician,
   useCreateQuoteRequest,
+  useGetRatingDetails,
   useHealthCheck,
   useListTechnicians,
+  useSubmitRating,
 } from '@workspace/api-client-react';
-import type { Technician, TechnicianInput, Trade, QuoteRequestInput } from '@workspace/api-client-react';
+import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -21,6 +24,17 @@ const Admin = lazy(() => import('./Admin'));
 const queryClient = new QueryClient();
 const trades: Trade[] = ['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'];
 const money = new Intl.NumberFormat('en-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code', maximumFractionDigits: 0 });
+const dateLabel = (value: string) => {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(value);
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date);
+};
+const privateRatingUrl = (token: string) => {
+  const basePath = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+  return `${window.location.origin}${basePath}rate?token=${encodeURIComponent(token)}`;
+};
 
 function Header() {
   return (
@@ -65,6 +79,16 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
       <p className="card-trade">{technician.trade}</p>
       <p className="card-description">{technician.description}</p>
       <div className="card-experience"><Wrench size={14} aria-hidden="true" /> {technician.yearsExperience} {technician.yearsExperience === 1 ? 'year' : 'years'} of experience</div>
+      <div className="rating-summary" data-testid={`rating-summary-${technician.id}`}>
+        <span className="rating-score"><Star size={15} fill="currentColor" /> {technician.averageRating === null ? 'No ratings yet' : technician.averageRating.toFixed(1)}</span>
+        <span className="rating-jobs">{technician.completedJobs} completed {technician.completedJobs === 1 ? 'job' : 'jobs'}</span>
+      </div>
+      {technician.recentComments.filter((entry) => entry.comment.trim()).length > 0 ? <div className="recent-comments" data-testid={`comments-technician-${technician.id}`}>
+        {technician.recentComments.filter((entry) => entry.comment.trim()).slice(0, 3).map((entry, commentIndex) => <blockquote key={`${entry.createdAt}-${commentIndex}`} className="recent-comment">
+          <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>{Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={10} fill="currentColor" />)}</span>
+          <span>{entry.comment}</span>
+        </blockquote>)}
+      </div> : <p className="no-ratings" data-testid={`empty-rating-${technician.id}`}>No customer feedback yet. Be the first to share your experience.</p>}
       <QuoteRequestButton technician={technician} />
     </article>
   );
@@ -73,6 +97,7 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
 function QuoteRequestButton({ technician }: { technician: Technician }) {
   const [open, setOpen] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [ratingToken, setRatingToken] = useState('');
   const [error, setError] = useState('');
   const mutation = useCreateQuoteRequest();
   const queryClient = useQueryClient();
@@ -91,8 +116,9 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
     }
     setError('');
     try {
-      await mutation.mutateAsync({ id: technician.id, data: input });
+      const created = await mutation.mutateAsync({ id: technician.id, data: input });
       await queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() });
+      setRatingToken(created.ratingToken);
       setSuccess(true);
     } catch {
       setError('Your request could not be sent. Please try again.');
@@ -103,7 +129,7 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
     {open && <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby={`quote-title-${technician.id}`}>
         <button className="quote-close" type="button" aria-label="Close request form" onClick={() => setOpen(false)} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
-        {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><button type="button" className="quote-submit" onClick={() => setOpen(false)}>Done</button></div> :
+        {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><div className="private-link-note"><LockKeyhole size={16} /><span>This private link is for your feedback after the work is complete. Save it somewhere safe for later.</span></div><div className="rating-link-box" data-testid={`rating-link-${technician.id}`}><a href={privateRatingUrl(ratingToken)} data-testid={`link-private-rating-${technician.id}`}>{privateRatingUrl(ratingToken)}</a><button type="button" aria-label="Copy private rating link" onClick={() => void navigator.clipboard?.writeText(privateRatingUrl(ratingToken))} data-testid={`button-copy-rating-link-${technician.id}`}><Copy size={15} /> Copy</button></div><button type="button" className="quote-submit" onClick={() => setOpen(false)}>Done</button></div> :
         <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{technician.trade} · {technician.zone}</p>
           <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
             <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
@@ -129,16 +155,25 @@ function Directory() {
   const query = useListTechnicians();
   const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey(), retry: 1 } });
   const [tradeFilter, setTradeFilter] = useState('All');
+  const [zoneFilter, setZoneFilter] = useState('All');
+  const [sortOrder, setSortOrder] = useState('newest');
   const [searchText, setSearchText] = useState('');
   const technicians = query.data ?? [];
   const filtered = useMemo(() => {
     const normalized = searchText.trim().toLocaleLowerCase('en-US');
     return technicians.filter((person) => {
       const byTrade = tradeFilter === 'All' || person.trade === tradeFilter;
+      const byZone = zoneFilter === 'All' || person.zone === zoneFilter;
       const bySearch = !normalized || `${person.firstName} ${person.trade} ${person.zone} ${person.description}`.toLocaleLowerCase('en-US').includes(normalized);
-      return byTrade && bySearch;
+      return byTrade && byZone && bySearch;
     });
-  }, [technicians, tradeFilter, searchText]);
+  }, [technicians, tradeFilter, zoneFilter, searchText]);
+  const zones = useMemo(() => [...new Set(technicians.map((person) => person.zone))].sort((a, b) => a.localeCompare(b)), [technicians]);
+  const sorted = useMemo(() => [...filtered].sort((a, b) => {
+    if (sortOrder === 'rating') return (b.averageRating ?? -1) - (a.averageRating ?? -1) || b.completedJobs - a.completedJobs;
+    if (sortOrder === 'price') return a.startingPriceMxn - b.startingPriceMxn;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  }), [filtered, sortOrder]);
 
   return (
     <main className="directory">
@@ -159,9 +194,13 @@ function Directory() {
           <span className="sr-only">Search by name, trade, or area</span>
           <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Name, trade, or area" data-testid="input-search" />
         </label>
+        <div className="filter-selects">
+          <label>Area <select value={zoneFilter} onChange={(event) => setZoneFilter(event.target.value)} data-testid="filter-zone"><option value="All">All areas</option>{zones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></label>
+          <label>Sort <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} data-testid="sort-technicians"><option value="newest">Newest first</option><option value="rating">Best rating</option><option value="price">Lowest starting price</option></select></label>
+        </div>
       </section>
       <p className="results-line" data-testid="text-results-count">
-        {query.isLoading ? 'Finding technicians near you…' : `${filtered.length} ${filtered.length === 1 ? 'technician available' : 'technicians available'}`}
+        {query.isLoading ? 'Finding technicians near you…' : `${sorted.length} ${sorted.length === 1 ? 'technician available' : 'technicians available'}`}
       </p>
       {query.isLoading ? (
         <div className="tech-grid" aria-label="Loading technicians">{[0, 1, 2, 3, 4, 5].map((item) => <TechnicianSkeleton key={item} />)}</div>
@@ -179,15 +218,15 @@ function Directory() {
           <p>No profiles have been published yet. If you do home repairs, you can be one of the first to join.</p>
           <Link href="/registro" className="nav-cta" data-testid="link-empty-register">Create my profile</Link>
         </div>
-      ) : filtered.length === 0 ? (
+      ) : sorted.length === 0 ? (
         <div className="state-panel">
           <span className="state-icon"><Search size={20} /></span>
           <h2>No matches found</h2>
           <p>Try another trade, name, or area, or remove some filters.</p>
-          <button className="retry-button" onClick={() => { setTradeFilter('All'); setSearchText(''); }} data-testid="button-clear-filters">Clear filters</button>
+          <button className="retry-button" onClick={() => { setTradeFilter('All'); setZoneFilter('All'); setSearchText(''); }} data-testid="button-clear-filters">Clear filters</button>
         </div>
       ) : (
-        <div className="tech-grid" aria-live="polite">{filtered.map((technician, index) => <TechnicianCard key={technician.id} technician={technician} index={index} />)}</div>
+        <div className="tech-grid" aria-live="polite">{sorted.map((technician, index) => <TechnicianCard key={technician.id} technician={technician} index={index} />)}</div>
       )}
       <footer className="directory-footer">
         <span>iChamba · Trusted local trades, close to home.</span>
@@ -352,13 +391,73 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
   return <div className="review-row"><span className="review-label">{label}</span><span className="review-value">{value || '—'}</span></div>;
 }
 
+function PrivateRating() {
+  const token = new URLSearchParams(window.location.search).get('token') ?? '';
+  const hasToken = token.length >= 40 && token.length <= 60;
+  const query = useGetRatingDetails({ token: hasToken ? token : '' }, {
+    query: { enabled: hasToken, queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
+  });
+  const submitRating = useSubmitRating();
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState('');
+  const details = query.data;
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (stars < 1 || stars > 5) { setError('Choose a star rating before submitting.'); return; }
+    if (!comment.trim() || comment.trim().length > 200) { setError('Add a comment of up to 200 characters.'); return; }
+    setError('');
+    const input: RatingInput = { stars, comment: comment.trim() };
+    try {
+      await submitRating.mutateAsync({ data: input, params: { token } });
+      await query.refetch();
+    } catch {
+      setError('Your rating could not be sent. Please try again.');
+    }
+  };
+
+  return <main className="rating-page">
+    <section className="rating-card" aria-labelledby="rating-heading">
+      <div className="rating-lock"><LockKeyhole size={19} /></div>
+      <p className="eyebrow">Private customer feedback</p>
+      {!hasToken ? <RatingState title="This link doesn’t look right" text="Check that you opened the complete private link from your request confirmation." testId="rating-invalid-link" /> :
+      query.isLoading ? <div className="rating-loading" role="status" data-testid="rating-loading"><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /><div className="skeleton rating-skeleton" /></div> :
+      query.isError ? (Number((query.error as { status?: number } | null)?.status) === 404
+        ? <RatingState title="This private link isn’t available" text="It may be invalid or no longer active. Check that you opened the complete link from your request confirmation." testId="rating-invalid-link" />
+        : <RatingState title="We couldn’t open this link" text="There may be a connection issue. Try loading it again." testId="rating-api-error" action={<button className="retry-button" type="button" onClick={() => query.refetch()} data-testid="button-retry-rating">Try again</button>} />) :
+      !details ? <RatingState title="This private link isn’t available" text="Check the link and try again." testId="rating-invalid-link" /> :
+      details.rating ? <div className="rating-result" data-testid="rating-already-submitted"><span className="quote-success-icon"><Check size={24} /></span><h1 id="rating-heading">Thank you for sharing.</h1><p>Your {details.rating.stars}-star rating has been saved. Your feedback helps neighbors choose with confidence.</p><div className="submitted-rating"><span className="comment-stars">{Array.from({ length: details.rating.stars }, (_, index) => <Star key={index} size={14} fill="currentColor" />)}</span><span>{details.rating.comment}</span></div></div> :
+      details.requestStatus !== 'Completed' ? <div data-testid="rating-waiting"><span className="waiting-icon"><Clock3 size={22} /></span><h1 id="rating-heading">A little later, please.</h1><p>Once your {details.technicianTrade.toLocaleLowerCase('en-US')} work with {details.technicianFirstName} is marked complete, you can leave a rating here.</p><div className="request-state"><span>Request status</span><strong>{details.requestStatus}</strong></div><p className="rating-date">Preferred date · {dateLabel(details.preferredDate)}</p></div> :
+      <div data-testid="rating-form-ready">
+        <h1 id="rating-heading">How did it go with {details.technicianFirstName}?</h1>
+        <p className="rating-intro">Your honest feedback helps people nearby choose a technician with confidence.</p>
+        <p className="rating-date">{details.technicianTrade} · Preferred date {dateLabel(details.preferredDate)}</p>
+        <form onSubmit={(event) => void submit(event)} className="rating-form" noValidate>
+          <fieldset className="star-picker"><legend>Your rating</legend><div role="radiogroup" aria-label="Choose a rating from one to five stars">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={stars === value} aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`} className={`star-choice ${stars >= value ? 'selected' : ''}`} onClick={() => { setStars(value); setError(''); }} data-testid={`rating-star-${value}`}><Star size={30} fill={stars >= value ? 'currentColor' : 'none'} /></button>)}</div></fieldset>
+          <label className="rating-comment-label" htmlFor="rating-comment">What would you like others to know?<textarea id="rating-comment" value={comment} onChange={(event) => { setComment(event.target.value.slice(0, 200)); setError(''); }} maxLength={200} placeholder="Share a little about the work and your experience." data-testid="input-rating-comment" /></label>
+          <div className="rating-form-foot"><span>{comment.length} / 200</span><span>Only customers with this private link can rate.</span></div>
+          {error && <p className="quote-error" role="alert" data-testid="rating-submit-error">{error}</p>}
+          {submitRating.isError && !error && <p className="quote-error" role="alert">Something went wrong while sending your rating.</p>}
+          <button className="quote-submit" type="submit" disabled={submitRating.isPending} data-testid="button-submit-rating">{submitRating.isPending ? 'Sending your rating…' : 'Send my rating'}</button>
+        </form>
+      </div>}
+      <p className="rating-privacy"><ShieldCheck size={14} /> Your feedback is tied to a completed request.</p>
+    </section>
+  </main>;
+}
+
+function RatingState({ title, text, testId, action }: { title: string; text: string; testId: string; action?: ReactNode }) {
+  return <div className="rating-state" data-testid={testId} role={testId.includes('error') ? 'alert' : undefined}><h1 id="rating-heading">{title}</h1><p>{text}</p>{action}</div>;
+}
+
 function Router() {
   const [location] = useLocation();
   return <RoutedErrorBoundary>
-    {location !== '/admin' && <Header />}
+    {location !== '/admin' && location !== '/rate' && <Header />}
     <Switch>
       <Route path="/" component={Directory} />
       <Route path="/registro" component={Registration} />
+      <Route path="/rate" component={PrivateRating} />
       <Route path="/admin">
         <Suspense fallback={<main className="admin-page"><div className="admin-state" role="status">Loading operations…</div></main>}>
           <Admin />

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { desc, eq } from "drizzle-orm";
-import { db, techniciansTable } from "@workspace/db";
+import { and, avg, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import { db, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
 import {
   CreateTechnicianBody,
   CreateTechnicianResponse,
@@ -28,7 +28,82 @@ router.get("/technicians", async (_req, res): Promise<void> => {
     .where(eq(techniciansTable.status, "Verified"))
     .orderBy(desc(techniciansTable.createdAt), desc(techniciansTable.id));
 
-  res.json(ListTechniciansResponse.parse(rows));
+  if (rows.length === 0) {
+    res.json(ListTechniciansResponse.parse([]));
+    return;
+  }
+
+  const technicianIds = rows.map((technician) => technician.id);
+  const [completedRows, averageRows] = await Promise.all([
+    db
+      .select({
+        technicianId: quoteRequestsTable.technicianId,
+        completedJobs: count(),
+      })
+      .from(quoteRequestsTable)
+      .where(and(
+        inArray(quoteRequestsTable.technicianId, technicianIds),
+        eq(quoteRequestsTable.status, "Completed"),
+      ))
+      .groupBy(quoteRequestsTable.technicianId),
+    db
+      .select({
+        technicianId: ratingsTable.technicianId,
+        averageRating: avg(ratingsTable.stars),
+      })
+      .from(ratingsTable)
+      .where(inArray(ratingsTable.technicianId, technicianIds))
+      .groupBy(ratingsTable.technicianId),
+  ]);
+
+  const rankedComments = db
+    .select({
+      id: ratingsTable.id,
+      technicianId: ratingsTable.technicianId,
+      stars: ratingsTable.stars,
+      comment: ratingsTable.comment,
+      createdAt: ratingsTable.createdAt,
+      rank: sql<number>`row_number() over (
+        partition by ${ratingsTable.technicianId}
+        order by ${ratingsTable.createdAt} desc, ${ratingsTable.id} desc
+      )`.as("rank"),
+    })
+    .from(ratingsTable)
+    .where(and(
+      inArray(ratingsTable.technicianId, technicianIds),
+      ne(ratingsTable.comment, ""),
+    ))
+    .as("ranked_comments");
+  const commentRows = await db
+    .select({
+      id: rankedComments.id,
+      technicianId: rankedComments.technicianId,
+      stars: rankedComments.stars,
+      comment: rankedComments.comment,
+      createdAt: rankedComments.createdAt,
+    })
+    .from(rankedComments)
+    .where(lte(rankedComments.rank, 3))
+    .orderBy(desc(rankedComments.createdAt), desc(rankedComments.id));
+
+  const completedByTechnician = new Map(completedRows.map((row) => [row.technicianId, row.completedJobs]));
+  const averageByTechnician = new Map(averageRows.map((row) => [
+    row.technicianId,
+    row.averageRating === null ? null : Math.round(Number(row.averageRating) * 10) / 10,
+  ]));
+  const commentsByTechnician = new Map<number, { stars: number; comment: string; createdAt: Date }[]>();
+  for (const row of commentRows) {
+    const comments = commentsByTechnician.get(row.technicianId) ?? [];
+    comments.push({ stars: row.stars, comment: row.comment, createdAt: row.createdAt });
+    commentsByTechnician.set(row.technicianId, comments);
+  }
+
+  res.json(ListTechniciansResponse.parse(rows.map((technician) => ({
+    ...technician,
+    averageRating: averageByTechnician.get(technician.id) ?? null,
+    completedJobs: completedByTechnician.get(technician.id) ?? 0,
+    recentComments: commentsByTechnician.get(technician.id) ?? [],
+  }))));
 });
 
 router.post("/technicians", async (req, res): Promise<void> => {

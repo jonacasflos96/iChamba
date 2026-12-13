@@ -33,11 +33,13 @@ iChamba connects people in Mexico who need small home repairs with local technic
 - API client and validation code are generated from the OpenAPI contract; regenerate after contract edits.
 - New technician profiles start as `Pending`; only `Verified` profiles appear in the public directory.
 - Quote requests are stored separately and linked to technicians; new requests start as `New`.
+- Each quote request gets a one-time private rating link; ratings are accepted only after the request is `Completed`.
 
 ## Product
 
 - Technicians register profiles with their trade, service area, WhatsApp number, experience, starting price, and description.
 - Customers browse verified profiles and submit a quote request with their area, repair details, and preferred date.
+- The directory shows average ratings, completed-job counts, and up to three recent comments; customers can filter by trade/area and sort by rating or starting price.
 - `/admin` provides a technician status board and a quote-request status list.
 
 ## User preferences
@@ -49,6 +51,7 @@ iChamba connects people in Mexico who need small home repairs with local technic
 ## Gotchas
 
 - `/admin` is currently unprotected and exposes technician WhatsApp numbers; do not treat it as private until authentication is added.
+- Private rating links act as bearer access; the database stores only a hash of each token. Do not log or share the token.
 - `pnpm --filter @workspace/db run push` changes the development database only.
 - Run API code generation after editing the OpenAPI contract.
 

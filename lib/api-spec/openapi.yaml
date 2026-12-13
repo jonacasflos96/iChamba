@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: technicians
     description: Public directory and technician registration
+  - name: ratings
+    description: Private request ratings and public technician summaries
 paths:
   /healthz:
     get:
@@ -56,7 +58,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Technician"
+                $ref: "#/components/schemas/TechnicianCreated"
         "400":
           description: Invalid profile data
           content:
@@ -136,7 +138,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/QuoteRequest"
+                $ref: "#/components/schemas/QuoteRequestCreated"
         "400":
           description: Invalid quote request
           content:
@@ -145,6 +147,81 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Technician not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /ratings:
+    get:
+      operationId: getRatingDetails
+      tags: [ratings]
+      summary: Get the status of a private rating link
+      parameters:
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 40
+            maxLength: 60
+      responses:
+        "200":
+          description: Request status and any saved rating
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatingLinkDetails"
+        "400":
+          description: Invalid rating link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Rating link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: submitRating
+      tags: [ratings]
+      summary: Submit a rating for a completed request
+      parameters:
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 40
+            maxLength: 60
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingInput"
+      responses:
+        "201":
+          description: Rating saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatingRecord"
+        "400":
+          description: Invalid rating
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Rating link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Request is not completed or already has a rating
           content:
             application/json:
               schema:
@@ -280,6 +357,53 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        averageRating:
+          type: [number, "null"]
+          minimum: 1
+          maximum: 5
+        completedJobs:
+          type: integer
+          minimum: 0
+        recentComments:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/RatingRecord"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - firstName
+        - trade
+        - zone
+        - yearsExperience
+        - startingPriceMxn
+        - description
+        - status
+        - averageRating
+        - completedJobs
+        - recentComments
+        - createdAt
+    TechnicianCreated:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        trade:
+          $ref: "#/components/schemas/Trade"
+        zone:
+          type: string
+        yearsExperience:
+          type: integer
+        startingPriceMxn:
+          type: integer
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/TechnicianStatus"
         createdAt:
           type: string
           format: date-time
@@ -385,6 +509,16 @@ components:
         - preferredDate
         - status
         - createdAt
+    QuoteRequestCreated:
+      allOf:
+        - $ref: "#/components/schemas/QuoteRequest"
+        - type: object
+          properties:
+            ratingToken:
+              type: string
+              minLength: 40
+              maxLength: 60
+          required: [ratingToken]
     AdminQuoteRequest:
       allOf:
         - $ref: "#/components/schemas/QuoteRequest"
@@ -402,6 +536,50 @@ components:
         status:
           $ref: "#/components/schemas/QuoteRequestStatus"
       required: [status]
+    RatingInput:
+      type: object
+      additionalProperties: false
+      properties:
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required: [stars, comment]
+    RatingRecord:
+      type: object
+      properties:
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 200
+        createdAt:
+          type: string
+          format: date-time
+      required: [stars, comment, createdAt]
+    RatingLinkDetails:
+      type: object
+      properties:
+        requestStatus:
+          $ref: "#/components/schemas/QuoteRequestStatus"
+        technicianFirstName:
+          type: string
+        technicianTrade:
+          $ref: "#/components/schemas/Trade"
+        preferredDate:
+          type: string
+          format: date
+        rating:
+          oneOf:
+            - $ref: "#/components/schemas/RatingRecord"
+            - type: "null"
+      required: [requestStatus, technicianFirstName, technicianTrade, preferredDate, rating]
     Error:
       type: object
       properties:

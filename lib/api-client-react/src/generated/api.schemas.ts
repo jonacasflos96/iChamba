@@ -74,7 +74,40 @@ export interface TechnicianInput {
   description: string;
 }
 
+export interface RatingRecord {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  stars: number;
+  /** @maxLength 200 */
+  comment: string;
+  createdAt: string;
+}
+
 export interface Technician {
+  id: number;
+  firstName: string;
+  trade: Trade;
+  zone: string;
+  yearsExperience: number;
+  startingPriceMxn: number;
+  description: string;
+  status: TechnicianStatus;
+  /**
+     * @minimum 1
+     * @maximum 5
+     * @nullable
+     */
+  averageRating: number | null;
+  /** @minimum 0 */
+  completedJobs: number;
+  /** @maxItems 3 */
+  recentComments: RatingRecord[];
+  createdAt: string;
+}
+
+export interface TechnicianCreated {
   id: number;
   firstName: string;
   trade: Trade;
@@ -133,6 +166,14 @@ export interface QuoteRequest {
   createdAt: string;
 }
 
+export type QuoteRequestCreated = QuoteRequest & {
+  /**
+     * @minLength 40
+     * @maxLength 60
+     */
+  ratingToken: string;
+};
+
 export type AdminQuoteRequest = QuoteRequest & {
   technicianFirstName: string;
   technicianTrade: Trade;
@@ -142,7 +183,44 @@ export interface QuoteRequestStatusUpdate {
   status: QuoteRequestStatus;
 }
 
+export interface RatingInput {
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  stars: number;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  comment: string;
+}
+
+export interface RatingLinkDetails {
+  requestStatus: QuoteRequestStatus;
+  technicianFirstName: string;
+  technicianTrade: Trade;
+  preferredDate: string;
+  rating: RatingRecord | null;
+}
+
 export interface Error {
   error: string;
 }
+
+export type GetRatingDetailsParams = {
+  /**
+   * @minLength 40
+   * @maxLength 60
+   */
+  token: string;
+};
+
+export type SubmitRatingParams = {
+  /**
+   * @minLength 40
+   * @maxLength 60
+   */
+  token: string;
+};
 

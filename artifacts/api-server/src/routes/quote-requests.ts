@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
+import { createHash, randomBytes } from "node:crypto";
 import { db, quoteRequestsTable, techniciansTable } from "@workspace/db";
 import {
   CreateQuoteRequestBody,
@@ -51,16 +52,19 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     return;
   }
 
+  const ratingToken = randomBytes(32).toString("base64url");
+  const ratingTokenHash = createHash("sha256").update(ratingToken).digest("hex");
   const [created] = await db
     .insert(quoteRequestsTable)
     .values({
       technicianId: technician.id,
       ...parsed.data,
       preferredDate: parsed.data.preferredDate.toISOString().slice(0, 10),
+      ratingTokenHash,
     })
     .returning();
 
-  res.status(201).json(CreateQuoteRequestResponse.parse(created));
+  res.status(201).json(CreateQuoteRequestResponse.parse({ ...created, ratingToken }));
 });
 
 export default router;

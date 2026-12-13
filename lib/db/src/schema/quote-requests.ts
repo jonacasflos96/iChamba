@@ -13,6 +13,7 @@ export const quoteRequestsTable = pgTable(
     repairDescription: text("repair_description").notNull(),
     preferredDate: date("preferred_date", { mode: "string" }).notNull(),
     status: text("status").notNull().default("New"),
+    ratingTokenHash: text("rating_token_hash").unique(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

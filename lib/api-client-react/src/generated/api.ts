@@ -28,11 +28,17 @@ import type {
   AdminQuoteRequest,
   AdminTechnician,
   Error,
+  GetRatingDetailsParams,
   HealthStatus,
-  QuoteRequest,
+  QuoteRequestCreated,
   QuoteRequestInput,
   QuoteRequestStatusUpdate,
+  RatingInput,
+  RatingLinkDetails,
+  RatingRecord,
+  SubmitRatingParams,
   Technician,
+  TechnicianCreated,
   TechnicianInput,
   TechnicianStatusUpdate
 } from './api.schemas';
@@ -310,9 +316,9 @@ export const getCreateTechnicianUrl = () => {
 /**
  * @summary Register a technician
  */
-export const createTechnician = async (technicianInput: TechnicianInput, options?: Parameters<typeof customFetch>[1]): Promise<Technician> => {
+export const createTechnician = async (technicianInput: TechnicianInput, options?: Parameters<typeof customFetch>[1]): Promise<TechnicianCreated> => {
 
-  return customFetch<Technician>(getCreateTechnicianUrl(),
+  return customFetch<TechnicianCreated>(getCreateTechnicianUrl(),
   {
     ...options,
     method: 'POST',
@@ -557,9 +563,9 @@ export const getCreateQuoteRequestUrl = (id: number,) => {
  * @summary Request a quote from a technician
  */
 export const createQuoteRequest = async (id: number,
-    quoteRequestInput: QuoteRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteRequest> => {
+    quoteRequestInput: QuoteRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteRequestCreated> => {
 
-  return customFetch<QuoteRequest>(getCreateQuoteRequestUrl(id),
+  return customFetch<QuoteRequestCreated>(getCreateQuoteRequestUrl(id),
   {
     ...options,
     method: 'POST',
@@ -616,6 +622,194 @@ export const useCreateQuoteRequest = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getCreateQuoteRequestMutationOptions(options), queryClient);
+    }
+
+export const getGetRatingDetailsUrl = (params: GetRatingDetailsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/ratings?${stringifiedParams}` : `/api/ratings`
+}
+
+/**
+ * @summary Get the status of a private rating link
+ */
+export const getRatingDetails = async (params: GetRatingDetailsParams, options?: Parameters<typeof customFetch>[1]): Promise<RatingLinkDetails> => {
+
+  return customFetch<RatingLinkDetails>(getGetRatingDetailsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRatingDetailsQueryKey = (params?: GetRatingDetailsParams,) => {
+    return [
+    `/api/ratings`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetRatingDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getRatingDetails>>, TError = ErrorType<Error>>(params: GetRatingDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRatingDetailsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRatingDetails>>> = ({ signal }) => getRatingDetails(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRatingDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRatingDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getRatingDetails>>>
+export type GetRatingDetailsQueryError = ErrorType<Error>
+
+
+/** @summary Get the status of a private rating link */
+export function useGetRatingDetails<TData = Awaited<ReturnType<typeof getRatingDetails>>, TError = ErrorType<Error>>(
+ params: GetRatingDetailsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRatingDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getRatingDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the status of a private rating link */
+export function useGetRatingDetails<TData = Awaited<ReturnType<typeof getRatingDetails>>, TError = ErrorType<Error>>(
+ params: GetRatingDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRatingDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getRatingDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the status of a private rating link */
+export function useGetRatingDetails<TData = Awaited<ReturnType<typeof getRatingDetails>>, TError = ErrorType<Error>>(
+ params: GetRatingDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the status of a private rating link */
+export function useGetRatingDetails<TData = Awaited<ReturnType<typeof getRatingDetails>>, TError = ErrorType<Error>>(
+ params: GetRatingDetailsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRatingDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRatingDetailsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitRatingUrl = (params: SubmitRatingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/ratings?${stringifiedParams}` : `/api/ratings`
+}
+
+/**
+ * @summary Submit a rating for a completed request
+ */
+export const submitRating = async (ratingInput: RatingInput,
+    params: SubmitRatingParams, options?: Parameters<typeof customFetch>[1]): Promise<RatingRecord> => {
+
+  return customFetch<RatingRecord>(getSubmitRatingUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ratingInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitRatingMutationKey = () => ['submitRating'] as const;
+
+export const getSubmitRatingMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitRating>>, TError,SubmitRatingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitRating>>, TError,SubmitRatingMutationVariables, TContext> => {
+
+const mutationKey = getSubmitRatingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitRating>>, SubmitRatingMutationVariables> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  submitRating(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitRatingMutationResult = NonNullable<Awaited<ReturnType<typeof submitRating>>>
+    export type SubmitRatingMutationBody = BodyType<RatingInput>
+    export type SubmitRatingMutationError = ErrorType<Error>
+    export type SubmitRatingMutationVariables = {data: BodyType<RatingInput>;params: SubmitRatingParams}
+
+    /** @summary Submit a rating for a completed request */
+export const useSubmitRating = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitRating>>, TError,SubmitRatingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitRating>>,
+        TError,
+        SubmitRatingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitRatingMutationOptions(options), queryClient);
     }
 
 export const getListAdminQuoteRequestsUrl = () => {

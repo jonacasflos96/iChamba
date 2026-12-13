@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RatingRecord } from './ratingRecord';
 import type { TechnicianStatus } from './technicianStatus';
 import type { Trade } from './trade';
 
@@ -17,5 +18,15 @@ export interface Technician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  /**
+     * @minimum 1
+     * @maximum 5
+     * @nullable
+     */
+  averageRating: number | null;
+  /** @minimum 0 */
+  completedJobs: number;
+  /** @maxItems 3 */
+  recentComments: RatingRecord[];
   createdAt: Date;
 }
