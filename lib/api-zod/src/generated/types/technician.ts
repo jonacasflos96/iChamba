@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { TechnicianStatus } from './technicianStatus';
 import type { Trade } from './trade';
 
 export interface Technician {
@@ -15,5 +16,6 @@ export interface Technician {
   yearsExperience: number;
   startingPriceMxn: number;
   description: string;
+  status: TechnicianStatus;
   createdAt: Date;
 }

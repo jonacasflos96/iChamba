@@ -25,10 +25,16 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminQuoteRequest,
+  AdminTechnician,
   Error,
   HealthStatus,
+  QuoteRequest,
+  QuoteRequestInput,
+  QuoteRequestStatusUpdate,
   Technician,
-  TechnicianInput
+  TechnicianInput,
+  TechnicianStatusUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -363,5 +369,426 @@ export const useCreateTechnician = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getCreateTechnicianMutationOptions(options), queryClient);
+    }
+
+export const getListAdminTechniciansUrl = () => {
+
+
+
+
+  return `/api/admin/technicians`
+}
+
+/**
+ * @summary List all technician profiles for administration
+ */
+export const listAdminTechnicians = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminTechnician[]> => {
+
+  return customFetch<AdminTechnician[]>(getListAdminTechniciansUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminTechniciansQueryKey = () => {
+    return [
+    `/api/admin/technicians`
+    ] as const;
+    }
+
+
+export const getListAdminTechniciansQueryOptions = <TData = Awaited<ReturnType<typeof listAdminTechnicians>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTechnicians>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminTechniciansQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminTechnicians>>> = ({ signal }) => listAdminTechnicians({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminTechnicians>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminTechniciansQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminTechnicians>>>
+export type ListAdminTechniciansQueryError = ErrorType<unknown>
+
+
+/** @summary List all technician profiles for administration */
+export function useListAdminTechnicians<TData = Awaited<ReturnType<typeof listAdminTechnicians>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTechnicians>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminTechnicians>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminTechnicians>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List all technician profiles for administration */
+export function useListAdminTechnicians<TData = Awaited<ReturnType<typeof listAdminTechnicians>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTechnicians>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminTechnicians>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminTechnicians>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List all technician profiles for administration */
+export function useListAdminTechnicians<TData = Awaited<ReturnType<typeof listAdminTechnicians>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTechnicians>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List all technician profiles for administration */
+export function useListAdminTechnicians<TData = Awaited<ReturnType<typeof listAdminTechnicians>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminTechnicians>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminTechniciansQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateTechnicianStatusUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/technicians/${id}/status`
+}
+
+/**
+ * @summary Update a technician status
+ */
+export const updateTechnicianStatus = async (id: number,
+    technicianStatusUpdate: TechnicianStatusUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminTechnician> => {
+
+  return customFetch<AdminTechnician>(getUpdateTechnicianStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(technicianStatusUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateTechnicianStatusMutationKey = () => ['updateTechnicianStatus'] as const;
+
+export const getUpdateTechnicianStatusMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTechnicianStatus>>, TError,UpdateTechnicianStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTechnicianStatus>>, TError,UpdateTechnicianStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateTechnicianStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTechnicianStatus>>, UpdateTechnicianStatusMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateTechnicianStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTechnicianStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateTechnicianStatus>>>
+    export type UpdateTechnicianStatusMutationBody = BodyType<TechnicianStatusUpdate>
+    export type UpdateTechnicianStatusMutationError = ErrorType<Error>
+    export type UpdateTechnicianStatusMutationVariables = {id: number;data: BodyType<TechnicianStatusUpdate>}
+
+    /** @summary Update a technician status */
+export const useUpdateTechnicianStatus = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTechnicianStatus>>, TError,UpdateTechnicianStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateTechnicianStatus>>,
+        TError,
+        UpdateTechnicianStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateTechnicianStatusMutationOptions(options), queryClient);
+    }
+
+export const getCreateQuoteRequestUrl = (id: number,) => {
+
+
+
+
+  return `/api/technicians/${id}/quote-requests`
+}
+
+/**
+ * @summary Request a quote from a technician
+ */
+export const createQuoteRequest = async (id: number,
+    quoteRequestInput: QuoteRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteRequest> => {
+
+  return customFetch<QuoteRequest>(getCreateQuoteRequestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(quoteRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateQuoteRequestMutationKey = () => ['createQuoteRequest'] as const;
+
+export const getCreateQuoteRequestMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuoteRequest>>, TError,CreateQuoteRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createQuoteRequest>>, TError,CreateQuoteRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateQuoteRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createQuoteRequest>>, CreateQuoteRequestMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createQuoteRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateQuoteRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createQuoteRequest>>>
+    export type CreateQuoteRequestMutationBody = BodyType<QuoteRequestInput>
+    export type CreateQuoteRequestMutationError = ErrorType<Error>
+    export type CreateQuoteRequestMutationVariables = {id: number;data: BodyType<QuoteRequestInput>}
+
+    /** @summary Request a quote from a technician */
+export const useCreateQuoteRequest = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuoteRequest>>, TError,CreateQuoteRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createQuoteRequest>>,
+        TError,
+        CreateQuoteRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateQuoteRequestMutationOptions(options), queryClient);
+    }
+
+export const getListAdminQuoteRequestsUrl = () => {
+
+
+
+
+  return `/api/admin/quote-requests`
+}
+
+/**
+ * @summary List quote requests for administration
+ */
+export const listAdminQuoteRequests = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminQuoteRequest[]> => {
+
+  return customFetch<AdminQuoteRequest[]>(getListAdminQuoteRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminQuoteRequestsQueryKey = () => {
+    return [
+    `/api/admin/quote-requests`
+    ] as const;
+    }
+
+
+export const getListAdminQuoteRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminQuoteRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminQuoteRequests>>> = ({ signal }) => listAdminQuoteRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminQuoteRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminQuoteRequests>>>
+export type ListAdminQuoteRequestsQueryError = ErrorType<unknown>
+
+
+/** @summary List quote requests for administration */
+export function useListAdminQuoteRequests<TData = Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminQuoteRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminQuoteRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quote requests for administration */
+export function useListAdminQuoteRequests<TData = Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminQuoteRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminQuoteRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quote requests for administration */
+export function useListAdminQuoteRequests<TData = Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quote requests for administration */
+export function useListAdminQuoteRequests<TData = Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminQuoteRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminQuoteRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateQuoteRequestStatusUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/quote-requests/${id}/status`
+}
+
+/**
+ * @summary Update a quote request status
+ */
+export const updateQuoteRequestStatus = async (id: number,
+    quoteRequestStatusUpdate: QuoteRequestStatusUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminQuoteRequest> => {
+
+  return customFetch<AdminQuoteRequest>(getUpdateQuoteRequestStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(quoteRequestStatusUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateQuoteRequestStatusMutationKey = () => ['updateQuoteRequestStatus'] as const;
+
+export const getUpdateQuoteRequestStatusMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteRequestStatus>>, TError,UpdateQuoteRequestStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateQuoteRequestStatus>>, TError,UpdateQuoteRequestStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateQuoteRequestStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateQuoteRequestStatus>>, UpdateQuoteRequestStatusMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateQuoteRequestStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateQuoteRequestStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateQuoteRequestStatus>>>
+    export type UpdateQuoteRequestStatusMutationBody = BodyType<QuoteRequestStatusUpdate>
+    export type UpdateQuoteRequestStatusMutationError = ErrorType<Error>
+    export type UpdateQuoteRequestStatusMutationVariables = {id: number;data: BodyType<QuoteRequestStatusUpdate>}
+
+    /** @summary Update a quote request status */
+export const useUpdateQuoteRequestStatus = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuoteRequestStatus>>, TError,UpdateQuoteRequestStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateQuoteRequestStatus>>,
+        TError,
+        UpdateQuoteRequestStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateQuoteRequestStatusMutationOptions(options), queryClient);
     }
 

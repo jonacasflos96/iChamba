@@ -9,6 +9,7 @@ export const techniciansTable = pgTable("ichamba_technicians", {
   yearsExperience: integer("years_experience").notNull(),
   startingPriceMxn: integer("starting_price_mxn").notNull(),
   description: text("description").notNull(),
+  status: text("status").notNull().default("Pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

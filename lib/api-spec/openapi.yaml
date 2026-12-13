@@ -63,6 +63,142 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/technicians:
+    get:
+      operationId: listAdminTechnicians
+      tags: [technicians]
+      summary: List all technician profiles for administration
+      responses:
+        "200":
+          description: Technician profiles including contact details and status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminTechnician"
+  /admin/technicians/{id}/status:
+    patch:
+      operationId: updateTechnicianStatus
+      tags: [technicians]
+      summary: Update a technician status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnicianStatusUpdate"
+      responses:
+        "200":
+          description: Updated technician profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTechnician"
+        "400":
+          description: Invalid status or technician identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Technician not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /technicians/{id}/quote-requests:
+    post:
+      operationId: createQuoteRequest
+      tags: [quote requests]
+      summary: Request a quote from a technician
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequestInput"
+      responses:
+        "201":
+          description: Quote request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteRequest"
+        "400":
+          description: Invalid quote request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Technician not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/quote-requests:
+    get:
+      operationId: listAdminQuoteRequests
+      tags: [quote requests]
+      summary: List quote requests for administration
+      responses:
+        "200":
+          description: Quote requests newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminQuoteRequest"
+  /admin/quote-requests/{id}/status:
+    patch:
+      operationId: updateQuoteRequestStatus
+      tags: [quote requests]
+      summary: Update a quote request status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequestStatusUpdate"
+      responses:
+        "200":
+          description: Updated quote request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQuoteRequest"
+        "400":
+          description: Invalid status or request identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Quote request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
     HealthStatus:
@@ -81,6 +217,12 @@ components:
         - Painting
         - Carpentry
         - General repairs
+    TechnicianStatus:
+      type: string
+      enum: [Pending, Verified, Suspended]
+    QuoteRequestStatus:
+      type: string
+      enum: [New, Quoted, Accepted, Completed]
     TechnicianInput:
       type: object
       additionalProperties: false
@@ -136,6 +278,8 @@ components:
           type: integer
         description:
           type: string
+        status:
+          $ref: "#/components/schemas/TechnicianStatus"
         createdAt:
           type: string
           format: date-time
@@ -147,7 +291,117 @@ components:
         - yearsExperience
         - startingPriceMxn
         - description
+        - status
         - createdAt
+    AdminTechnician:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        trade:
+          $ref: "#/components/schemas/Trade"
+        zone:
+          type: string
+        whatsappPhone:
+          type: string
+        yearsExperience:
+          type: integer
+        startingPriceMxn:
+          type: integer
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/TechnicianStatus"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - firstName
+        - trade
+        - zone
+        - whatsappPhone
+        - yearsExperience
+        - startingPriceMxn
+        - description
+        - status
+        - createdAt
+    TechnicianStatusUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          $ref: "#/components/schemas/TechnicianStatus"
+      required: [status]
+    QuoteRequestInput:
+      type: object
+      additionalProperties: false
+      properties:
+        clientFirstName:
+          type: string
+          minLength: 2
+          maxLength: 80
+        zone:
+          type: string
+          minLength: 3
+          maxLength: 120
+        repairDescription:
+          type: string
+          minLength: 1
+          maxLength: 280
+        preferredDate:
+          type: string
+          format: date
+      required: [clientFirstName, zone, repairDescription, preferredDate]
+    QuoteRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        technicianId:
+          type: integer
+        clientFirstName:
+          type: string
+        zone:
+          type: string
+        repairDescription:
+          type: string
+        preferredDate:
+          type: string
+          format: date
+        status:
+          $ref: "#/components/schemas/QuoteRequestStatus"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - technicianId
+        - clientFirstName
+        - zone
+        - repairDescription
+        - preferredDate
+        - status
+        - createdAt
+    AdminQuoteRequest:
+      allOf:
+        - $ref: "#/components/schemas/QuoteRequest"
+        - type: object
+          properties:
+            technicianFirstName:
+              type: string
+            technicianTrade:
+              $ref: "#/components/schemas/Trade"
+          required: [technicianFirstName, technicianTrade]
+    QuoteRequestStatusUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          $ref: "#/components/schemas/QuoteRequestStatus"
+      required: [status]
     Error:
       type: object
       properties:

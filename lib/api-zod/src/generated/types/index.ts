@@ -6,8 +6,16 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminQuoteRequest';
+export * from './adminTechnician';
 export * from './error';
 export * from './healthStatus';
+export * from './quoteRequest';
+export * from './quoteRequestInput';
+export * from './quoteRequestStatus';
+export * from './quoteRequestStatusUpdate';
 export * from './technician';
 export * from './technicianInput';
+export * from './technicianStatus';
+export * from './technicianStatusUpdate';
 export * from './trade';

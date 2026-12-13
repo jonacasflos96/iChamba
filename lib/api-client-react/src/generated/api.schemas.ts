@@ -21,6 +21,25 @@ export const Trade = {
   General_repairs: 'General repairs',
 } as const;
 
+export type TechnicianStatus = typeof TechnicianStatus[keyof typeof TechnicianStatus];
+
+
+export const TechnicianStatus = {
+  Pending: 'Pending',
+  Verified: 'Verified',
+  Suspended: 'Suspended',
+} as const;
+
+export type QuoteRequestStatus = typeof QuoteRequestStatus[keyof typeof QuoteRequestStatus];
+
+
+export const QuoteRequestStatus = {
+  New: 'New',
+  Quoted: 'Quoted',
+  Accepted: 'Accepted',
+  Completed: 'Completed',
+} as const;
+
 export interface TechnicianInput {
   /**
      * @minLength 2
@@ -63,7 +82,64 @@ export interface Technician {
   yearsExperience: number;
   startingPriceMxn: number;
   description: string;
+  status: TechnicianStatus;
   createdAt: string;
+}
+
+export interface AdminTechnician {
+  id: number;
+  firstName: string;
+  trade: Trade;
+  zone: string;
+  whatsappPhone: string;
+  yearsExperience: number;
+  startingPriceMxn: number;
+  description: string;
+  status: TechnicianStatus;
+  createdAt: string;
+}
+
+export interface TechnicianStatusUpdate {
+  status: TechnicianStatus;
+}
+
+export interface QuoteRequestInput {
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  clientFirstName: string;
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  zone: string;
+  /**
+     * @minLength 1
+     * @maxLength 280
+     */
+  repairDescription: string;
+  preferredDate: string;
+}
+
+export interface QuoteRequest {
+  id: number;
+  technicianId: number;
+  clientFirstName: string;
+  zone: string;
+  repairDescription: string;
+  preferredDate: string;
+  status: QuoteRequestStatus;
+  createdAt: string;
+}
+
+export type AdminQuoteRequest = QuoteRequest & {
+  technicianFirstName: string;
+  technicianTrade: Trade;
+};
+
+export interface QuoteRequestStatusUpdate {
+  status: QuoteRequestStatus;
 }
 
 export interface Error {

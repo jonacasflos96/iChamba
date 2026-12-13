@@ -1,19 +1,22 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send } from 'lucide-react';
 import {
   getHealthCheckQueryKey,
+  getListAdminQuoteRequestsQueryKey,
   getListTechniciansQueryKey,
   useCreateTechnician,
+  useCreateQuoteRequest,
   useHealthCheck,
   useListTechnicians,
 } from '@workspace/api-client-react';
-import type { Technician, TechnicianInput, Trade } from '@workspace/api-client-react';
+import type { Technician, TechnicianInput, Trade, QuoteRequestInput } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+const Admin = lazy(() => import('./Admin'));
 
 const queryClient = new QueryClient();
 const trades: Trade[] = ['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'];
@@ -54,7 +57,7 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
       </div>
       <div className="card-meta">
         <div>
-          <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>{technician.firstName}</h2>
+          <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>{technician.firstName}<span className="verified-badge"><ShieldCheck size={12} /> Verified</span></h2>
           <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
         </div>
       <div className="card-price">From <strong>{money.format(technician.startingPriceMxn)}</strong></div>
@@ -62,8 +65,60 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
       <p className="card-trade">{technician.trade}</p>
       <p className="card-description">{technician.description}</p>
       <div className="card-experience"><Wrench size={14} aria-hidden="true" /> {technician.yearsExperience} {technician.yearsExperience === 1 ? 'year' : 'years'} of experience</div>
+      <QuoteRequestButton technician={technician} />
     </article>
   );
+}
+
+function QuoteRequestButton({ technician }: { technician: Technician }) {
+  const [open, setOpen] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState('');
+  const mutation = useCreateQuoteRequest();
+  const queryClient = useQueryClient();
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const input: QuoteRequestInput = {
+      clientFirstName: String(form.get('clientFirstName') ?? '').trim(),
+      zone: String(form.get('zone') ?? '').trim(),
+      repairDescription: String(form.get('repairDescription') ?? '').trim(),
+      preferredDate: String(form.get('preferredDate') ?? ''),
+    };
+    if (input.clientFirstName.length < 2 || input.zone.length < 3 || !input.repairDescription || !input.preferredDate) {
+      setError('Please complete each field before sending your request.');
+      return;
+    }
+    setError('');
+    try {
+      await mutation.mutateAsync({ id: technician.id, data: input });
+      await queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() });
+      setSuccess(true);
+    } catch {
+      setError('Your request could not be sent. Please try again.');
+    }
+  };
+  return <>
+    <button type="button" className="quote-button" onClick={() => { setOpen(true); setSuccess(false); setError(''); }} data-testid={`button-request-quote-${technician.id}`}>Request a quote <ChevronRight size={15} /></button>
+    {open && <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby={`quote-title-${technician.id}`}>
+        <button className="quote-close" type="button" aria-label="Close request form" onClick={() => setOpen(false)} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
+        {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><button type="button" className="quote-submit" onClick={() => setOpen(false)}>Done</button></div> :
+        <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{technician.trade} · {technician.zone}</p>
+          <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
+            <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
+            <label>Your area or neighborhood<input name="zone" required minLength={3} maxLength={120} placeholder="e.g. Coyoacán" data-testid={`input-quote-zone-${technician.id}`} /></label>
+            <label>What needs fixing?<textarea name="repairDescription" required maxLength={280} placeholder="Share a few details so the technician can understand the job." data-testid={`input-quote-description-${technician.id}`} /></label>
+            <label>Preferred date<span className="date-input-wrap"><CalendarDays size={16} /><input name="preferredDate" type="date" required data-testid={`input-quote-date-${technician.id}`} /></span></label>
+            {error && <p className="quote-error" role="alert">{error}</p>}
+            {mutation.isError && !error && <p className="quote-error" role="alert">Something went wrong. Please try again.</p>}
+            <button type="submit" className="quote-submit" disabled={mutation.isPending} data-testid={`button-submit-quote-${technician.id}`}><Send size={15} />{mutation.isPending ? 'Sending request…' : 'Send request'}</button>
+            <p className="quote-privacy">No payment or commitment required.</p>
+          </form>
+        </>}
+      </section>
+    </div>}
+  </>;
 }
 
 function TechnicianSkeleton() {
@@ -256,7 +311,7 @@ function Registration() {
   return <main className="signup-wrap">
     <section className="signup-card" aria-labelledby="registration-title">
       <div className="signup-top"><span>Technician sign-up</span><span>Step {step + 1} of {questions.length}</span></div>
-      <div className="progress-track" aria-label={`Progreso: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
+      <div className="progress-track" aria-label={`Progress: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
       <form onSubmit={handleFormSubmit} onKeyDown={handleFormKeyDown} noValidate>
         <div key={step} className="question-content">
         <p className="question-kicker">{String(step + 1).padStart(2, '0')} <span aria-hidden="true">/</span> 08</p>
@@ -298,11 +353,17 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
 }
 
 function Router() {
+  const [location] = useLocation();
   return <RoutedErrorBoundary>
-    <Header />
+    {location !== '/admin' && <Header />}
     <Switch>
       <Route path="/" component={Directory} />
       <Route path="/registro" component={Registration} />
+      <Route path="/admin">
+        <Suspense fallback={<main className="admin-page"><div className="admin-state" role="status">Loading operations…</div></main>}>
+          <Admin />
+        </Suspense>
+      </Route>
       <Route component={NotFound} />
     </Switch>
   </RoutedErrorBoundary>;

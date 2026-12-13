@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, techniciansTable } from "@workspace/db";
 import {
   CreateTechnicianBody,
@@ -17,6 +17,7 @@ const publicFields = {
   yearsExperience: techniciansTable.yearsExperience,
   startingPriceMxn: techniciansTable.startingPriceMxn,
   description: techniciansTable.description,
+  status: techniciansTable.status,
   createdAt: techniciansTable.createdAt,
 };
 
@@ -24,6 +25,7 @@ router.get("/technicians", async (_req, res): Promise<void> => {
   const rows = await db
     .select(publicFields)
     .from(techniciansTable)
+    .where(eq(techniciansTable.status, "Verified"))
     .orderBy(desc(techniciansTable.createdAt), desc(techniciansTable.id));
 
   res.json(ListTechniciansResponse.parse(rows));

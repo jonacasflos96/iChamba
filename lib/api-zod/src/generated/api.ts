@@ -28,6 +28,7 @@ export const ListTechniciansResponseItem = zod.object({
   "yearsExperience": zod.int(),
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
   "createdAt": zod.coerce.date()
 })
 export const ListTechniciansResponse = zod.array(ListTechniciansResponseItem)
@@ -74,7 +75,133 @@ export const CreateTechnicianResponse = zod.object({
   "yearsExperience": zod.int(),
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
   "createdAt": zod.coerce.date()
 })
+
+
+/**
+ * @summary List all technician profiles for administration
+ */
+export const ListAdminTechniciansResponseItem = zod.object({
+  "id": zod.int(),
+  "firstName": zod.string(),
+  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "zone": zod.string(),
+  "whatsappPhone": zod.string(),
+  "yearsExperience": zod.int(),
+  "startingPriceMxn": zod.int(),
+  "description": zod.string(),
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "createdAt": zod.coerce.date()
+})
+export const ListAdminTechniciansResponse = zod.array(ListAdminTechniciansResponseItem)
+
+
+/**
+ * @summary Update a technician status
+ */
+export const UpdateTechnicianStatusParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const UpdateTechnicianStatusBody = zod.object({
+  "status": zod.enum(['Pending', 'Verified', 'Suspended'])
+})
+
+export const UpdateTechnicianStatusResponse = zod.object({
+  "id": zod.int(),
+  "firstName": zod.string(),
+  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "zone": zod.string(),
+  "whatsappPhone": zod.string(),
+  "yearsExperience": zod.int(),
+  "startingPriceMxn": zod.int(),
+  "description": zod.string(),
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Request a quote from a technician
+ */
+export const CreateQuoteRequestParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const createQuoteRequestBodyClientFirstNameMin = 2;
+export const createQuoteRequestBodyClientFirstNameMax = 80;
+
+export const createQuoteRequestBodyZoneMin = 3;
+export const createQuoteRequestBodyZoneMax = 120;
+
+export const createQuoteRequestBodyRepairDescriptionMin = 1;
+export const createQuoteRequestBodyRepairDescriptionMax = 280;
+
+
+
+export const CreateQuoteRequestBody = zod.object({
+  "clientFirstName": zod.string().min(createQuoteRequestBodyClientFirstNameMin).max(createQuoteRequestBodyClientFirstNameMax),
+  "zone": zod.string().min(createQuoteRequestBodyZoneMin).max(createQuoteRequestBodyZoneMax),
+  "repairDescription": zod.string().min(createQuoteRequestBodyRepairDescriptionMin).max(createQuoteRequestBodyRepairDescriptionMax),
+  "preferredDate": zod.coerce.date()
+})
+
+export const CreateQuoteRequestResponse = zod.object({
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List quote requests for administration
+ */
+export const ListAdminQuoteRequestsResponseItem = zod.object({
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "technicianFirstName": zod.string(),
+  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'])
+}))
+export const ListAdminQuoteRequestsResponse = zod.array(ListAdminQuoteRequestsResponseItem)
+
+
+/**
+ * @summary Update a quote request status
+ */
+export const UpdateQuoteRequestStatusParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const UpdateQuoteRequestStatusBody = zod.object({
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed'])
+})
+
+export const UpdateQuoteRequestStatusResponse = zod.object({
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "technicianFirstName": zod.string(),
+  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'])
+}))
 
 

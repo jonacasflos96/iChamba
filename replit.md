@@ -1,10 +1,10 @@
-# [Project name]
+# iChamba
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+iChamba connects people in Mexico who need small home repairs with local technicians, using public verified profiles, clear MXN starting prices, and quote requests.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (the managed workflow supplies `PORT`)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -22,23 +22,35 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — source of truth for API routes and schemas
+- `lib/db/src/schema/` — PostgreSQL table definitions
+- `artifacts/api-server/src/routes/` — technician, quote-request, and admin API routes
+- `artifacts/ichamba/src/App.tsx` and `src/Admin.tsx` — public pages and `/admin`
+- `artifacts/ichamba/src/index.css` — shared styles and responsive layout
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- API client and validation code are generated from the OpenAPI contract; regenerate after contract edits.
+- New technician profiles start as `Pending`; only `Verified` profiles appear in the public directory.
+- Quote requests are stored separately and linked to technicians; new requests start as `New`.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Technicians register profiles with their trade, service area, WhatsApp number, experience, starting price, and description.
+- Customers browse verified profiles and submit a quote request with their area, repair details, and preferred date.
+- `/admin` provides a technician status board and a quote-request status list.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Keep the entire app interface in English and display prices in MXN.
+- Keep the existing light, warm, deep-green visual style and prioritize mobile use.
+- Leave `/admin` without sign-in for now; the user plans to add Replit Auth protection later.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `/admin` is currently unprotected and exposes technician WhatsApp numbers; do not treat it as private until authentication is added.
+- `pnpm --filter @workspace/db run push` changes the development database only.
+- Run API code generation after editing the OpenAPI contract.
 
 ## Pointers
 
