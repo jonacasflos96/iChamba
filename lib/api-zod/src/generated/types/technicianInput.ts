@@ -21,7 +21,8 @@ export interface TechnicianInput {
   zone: string;
   /**
      * @minLength 10
-     * @maxLength 20
+     * @maxLength 10
+     * @pattern ^[0-9]{10}$
      */
   whatsappPhone: string;
   /**

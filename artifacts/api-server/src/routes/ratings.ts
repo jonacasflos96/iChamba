@@ -81,7 +81,13 @@ router.post("/ratings", async (req, res): Promise<void> => {
     comment: typeof rawBody?.comment === "string" ? rawBody.comment.trim() : rawBody?.comment,
   });
   if (!parsedBody.success) {
-    res.status(400).json({ error: "Choose a rating from 1 to 5 and add a comment of up to 200 characters." });
+    const field = parsedBody.error.issues[0]?.path[0];
+    const message = field === "stars"
+      ? "Choose a rating from 1 to 5 stars."
+      : field === "comment"
+        ? "Add a comment from 1 to 200 characters."
+        : "Choose a rating from 1 to 5 stars and add a comment from 1 to 200 characters.";
+    res.status(400).json({ error: message });
     return;
   }
 

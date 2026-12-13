@@ -125,19 +125,29 @@ router.post("/technicians", async (req, res): Promise<void> => {
       typeof body.description === "string" ? body.description.trim() : body.description,
     whatsappPhone:
       typeof body.whatsappPhone === "string"
-        ? body.whatsappPhone.trim().replace(/[^\d+]/g, "")
+        ? body.whatsappPhone.trim().replace(/[\s()-]/g, "")
         : body.whatsappPhone,
   };
   const parsed = CreateTechnicianBody.safeParse(normalizedBody);
 
   if (!parsed.success) {
-    res.status(400).json({ error: "Please check the profile details and try again." });
+    const field = parsed.error.issues[0]?.path[0];
+    const messages: Record<string, string> = {
+      firstName: "Enter a first name between 2 and 80 characters.",
+      trade: "Choose a valid trade.",
+      zone: "Enter a service area between 3 and 120 characters.",
+      whatsappPhone: "Enter a WhatsApp number with exactly 10 digits.",
+      yearsExperience: "Enter whole years of experience from 0 to 70.",
+      startingPriceMxn: "Enter a whole starting price from $1 to $1,000,000 MXN.",
+      description: "Enter a description of your work, up to 280 characters.",
+    };
+    res.status(400).json({ error: messages[String(field)] ?? "Please check each profile field and try again." });
     return;
   }
 
   const phoneDigits = parsed.data.whatsappPhone.replace(/\D/g, "");
-  if (phoneDigits.length < 10 || phoneDigits.length > 15) {
-    res.status(400).json({ error: "Enter a valid WhatsApp number." });
+  if (phoneDigits.length !== 10) {
+    res.status(400).json({ error: "Enter a WhatsApp number with exactly 10 digits." });
     return;
   }
 

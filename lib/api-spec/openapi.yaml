@@ -520,7 +520,8 @@ components:
         whatsappPhone:
           type: string
           minLength: 10
-          maxLength: 20
+          maxLength: 10
+          pattern: "^[0-9]{10}$"
         yearsExperience:
           type: integer
           minimum: 0

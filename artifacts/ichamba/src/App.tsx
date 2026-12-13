@@ -38,6 +38,16 @@ const privateRatingUrl = (token: string) => {
   return `${window.location.origin}${basePath}rate?token=${encodeURIComponent(token)}`;
 };
 
+function serverValidationMessage(error: unknown, fallback: string) {
+  if (!error || typeof error !== 'object') return fallback;
+  const data = (error as { data?: unknown }).data;
+  if (data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string') {
+    const message = (data as { error: string }).error.trim();
+    if (message) return message;
+  }
+  return fallback;
+}
+
 function Header() {
   const auth = useAuth();
   const [location] = useLocation();
@@ -137,8 +147,24 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
       repairDescription: String(form.get('repairDescription') ?? '').trim(),
       preferredDate: String(form.get('preferredDate') ?? ''),
     };
-    if (input.clientFirstName.length < 2 || input.zone.length < 3 || !input.repairDescription || !input.preferredDate) {
-      setError('Please complete each field before sending your request.');
+    if (input.clientFirstName.length < 2) {
+      setError('Enter your first name (at least 2 characters).');
+      return;
+    }
+    if (input.zone.length < 3) {
+      setError('Enter your area (at least 3 characters).');
+      return;
+    }
+    if (!input.repairDescription) {
+      setError('Describe what needs fixing.');
+      return;
+    }
+    if (input.repairDescription.length > 280) {
+      setError('Your repair description must be 280 characters or fewer.');
+      return;
+    }
+    if (!input.preferredDate || Number.isNaN(Date.parse(input.preferredDate))) {
+      setError('Choose a valid preferred date.');
       return;
     }
     setError('');
@@ -147,8 +173,8 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
       await queryClient.invalidateQueries({ queryKey: getListMyQuoteRequestsQueryKey() });
       setRatingToken(created.ratingToken);
       setSuccess(true);
-    } catch {
-      setError('Your request could not be sent. Please try again.');
+    } catch (error) {
+      setError(serverValidationMessage(error, 'Your request could not be sent. Please try again.'));
     }
   };
   return <>
@@ -294,7 +320,13 @@ function validateStep(step: number, values: FormValues): string {
     case 0: return values.firstName.trim().length < 2 ? 'Enter at least 2 characters for your name.' : values.firstName.trim().length > 80 ? 'Your name must be 80 characters or fewer.' : '';
     case 1: return values.trade ? '' : 'Choose the trade that best describes your work.';
     case 2: return values.zone.trim().length < 3 ? 'Enter an area with at least 3 characters.' : values.zone.trim().length > 120 ? 'Your area must be 120 characters or fewer.' : '';
-    case 3: return /^[+]?[\d\s()-]{10,20}$/.test(values.whatsappPhone.trim()) ? '' : 'Enter a valid WhatsApp number with 10 to 20 characters.';
+    case 3: {
+      const phone = values.whatsappPhone.trim();
+      const isValidFormat = /^[0-9\s()-]+$/.test(phone);
+      return isValidFormat && phone.replace(/\D/g, '').length === 10
+        ? ''
+        : 'Enter a WhatsApp number with exactly 10 digits. Spaces, dashes, and parentheses are okay.';
+    }
     case 4: return values.yearsExperience !== '' && Number.isInteger(Number(values.yearsExperience)) && Number(values.yearsExperience) >= 0 && Number(values.yearsExperience) <= 70 ? '' : 'Enter a whole number between 0 and 70 years.';
     case 5: return values.startingPriceMxn !== '' && Number.isInteger(Number(values.startingPriceMxn)) && Number(values.startingPriceMxn) >= 1 && Number(values.startingPriceMxn) <= 1000000 ? '' : 'Enter a whole price between $1 and $1,000,000 MXN.';
     case 6: return values.description.trim().length === 0 ? 'Briefly describe the work you do.' : values.description.trim().length > 280 ? 'Your description must be 280 characters or fewer.' : '';
@@ -318,8 +350,12 @@ function Registration() {
   };
 
   const submit = async () => {
-    const validation = validateStep(6, values);
-    if (validation) { setError(validation); setStep(6); return; }
+    const invalidStep = [0, 1, 2, 3, 4, 5, 6].find((candidate) => validateStep(candidate, values));
+    if (invalidStep !== undefined) {
+      setError(validateStep(invalidStep, values));
+      setStep(invalidStep);
+      return;
+    }
     const input: TechnicianInput = {
       firstName: values.firstName.trim(),
       trade: values.trade as Trade,
@@ -333,8 +369,8 @@ function Registration() {
       await createTechnician.mutateAsync({ data: input });
       await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
       setFinished(true);
-    } catch {
-      setError('We couldn’t save your profile. Check your connection and try again.');
+    } catch (error) {
+      setError(serverValidationMessage(error, 'We couldn’t save your profile. Check your connection and try again.'));
     }
   };
 
@@ -492,8 +528,8 @@ function PrivateRating() {
     try {
       await submitRating.mutateAsync({ data: input, params: { token } });
       await query.refetch();
-    } catch {
-      setError('Your rating could not be sent. Please try again.');
+    } catch (error) {
+      setError(serverValidationMessage(error, 'Your rating could not be sent. Please try again.'));
     }
   };
 

@@ -106,8 +106,10 @@ export const createTechnicianBodyZoneMin = 3;
 export const createTechnicianBodyZoneMax = 120;
 
 export const createTechnicianBodyWhatsappPhoneMin = 10;
-export const createTechnicianBodyWhatsappPhoneMax = 20;
+export const createTechnicianBodyWhatsappPhoneMax = 10;
 
+
+export const createTechnicianBodyWhatsappPhoneRegExp = new RegExp('^[0-9]{10}$');
 export const createTechnicianBodyYearsExperienceMin = 0;
 export const createTechnicianBodyYearsExperienceMax = 70;
 
@@ -123,7 +125,7 @@ export const CreateTechnicianBody = zod.object({
   "firstName": zod.string().min(createTechnicianBodyFirstNameMin).max(createTechnicianBodyFirstNameMax),
   "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
   "zone": zod.string().min(createTechnicianBodyZoneMin).max(createTechnicianBodyZoneMax),
-  "whatsappPhone": zod.string().min(createTechnicianBodyWhatsappPhoneMin).max(createTechnicianBodyWhatsappPhoneMax),
+  "whatsappPhone": zod.string().min(createTechnicianBodyWhatsappPhoneMin).max(createTechnicianBodyWhatsappPhoneMax).regex(createTechnicianBodyWhatsappPhoneRegExp),
   "yearsExperience": zod.int().min(createTechnicianBodyYearsExperienceMin).max(createTechnicianBodyYearsExperienceMax),
   "startingPriceMxn": zod.int().min(createTechnicianBodyStartingPriceMxnMin).max(createTechnicianBodyStartingPriceMxnMax),
   "description": zod.string().min(createTechnicianBodyDescriptionMin).max(createTechnicianBodyDescriptionMax)

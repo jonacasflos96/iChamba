@@ -41,7 +41,14 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
   };
   const parsed = CreateQuoteRequestBody.safeParse(normalizedBody);
   if (!parsed.success) {
-    res.status(400).json({ error: "Please check the quote request details." });
+    const field = parsed.error.issues[0]?.path[0];
+    const messages: Record<string, string> = {
+      clientFirstName: "Enter a first name between 2 and 80 characters.",
+      zone: "Enter an area between 3 and 120 characters.",
+      repairDescription: "Describe what needs fixing in 1 to 280 characters.",
+      preferredDate: "Choose a valid preferred date.",
+    };
+    res.status(400).json({ error: messages[String(field)] ?? "Please check each quote request field and try again." });
     return;
   }
 
