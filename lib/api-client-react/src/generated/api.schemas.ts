@@ -9,6 +9,24 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  username: string | null;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
 export type Trade = typeof Trade[keyof typeof Trade];
 
 
@@ -196,6 +214,13 @@ export interface QuoteRequest {
   createdAt: string;
 }
 
+export type MyQuoteRequest = QuoteRequest & ({
+  technicianFirstName: string;
+  technicianTrade: Trade;
+  /** @nullable */
+  technicianWhatsappPhone: string | null;
+});
+
 export type QuoteRequestCreated = QuoteRequest & {
   /**
      * @minLength 40
@@ -237,6 +262,14 @@ export interface RatingLinkDetails {
 export interface Error {
   error: string;
 }
+
+export type BeginBrowserLoginParams = {
+  returnTo?: string;
+};
+
+export type LogoutBrowserSessionParams = {
+  returnTo?: string;
+};
 
 export type GetRatingDetailsParams = {
   /**

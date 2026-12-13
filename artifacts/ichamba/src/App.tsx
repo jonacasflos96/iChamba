@@ -1,19 +1,21 @@
 import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import {
   getHealthCheckQueryKey,
   getGetRatingDetailsQueryKey,
-  getListAdminQuoteRequestsQueryKey,
+  getListMyQuoteRequestsQueryKey,
   getListTechniciansQueryKey,
   useCreateTechnician,
   useCreateQuoteRequest,
   useGetRatingDetails,
   useHealthCheck,
   useListTechnicians,
+  useListMyQuoteRequests,
   useSubmitRating,
 } from '@workspace/api-client-react';
-import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput } from '@workspace/api-client-react';
+import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, MyQuoteRequest } from '@workspace/api-client-react';
+import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -37,6 +39,8 @@ const privateRatingUrl = (token: string) => {
 };
 
 function Header() {
+  const auth = useAuth();
+  const [location] = useLocation();
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -45,11 +49,29 @@ function Header() {
         </Link>
         <nav className="nav-actions" aria-label="Main navigation">
           <Link href="/" className="nav-link" data-testid="link-directory">Find a technician</Link>
+          {auth.isAuthenticated ? <>
+            <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>
+            <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
+          </> : <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>}
           <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
         </nav>
       </div>
     </header>
   );
+}
+
+function SignInGate({ title, text, returnTo }: { title: string; text: string; returnTo: string }) {
+  const auth = useAuth();
+  return <main className="auth-page">
+    <section className="auth-card" aria-labelledby="auth-gate-title">
+      <div className="auth-icon"><UserRound size={20} /></div>
+      <p className="eyebrow">Secure account access</p>
+      <h1 id="auth-gate-title">{title}</h1>
+      <p>{text}</p>
+      <button type="button" className="quote-submit" onClick={() => auth.login(returnTo)} data-testid="button-auth-required"><LogIn size={16} /> Sign in</button>
+      <Link className="auth-back-link" href="/">Return to the public directory</Link>
+    </section>
+  </main>;
 }
 
 function tradeClass(trade: string) {
@@ -59,6 +81,10 @@ function tradeClass(trade: string) {
   if (trade === 'Carpentry') return 'carpinteria';
   if (trade === 'General repairs') return 'reparaciones';
   return '';
+}
+
+function statusPillClass(status: string) {
+  return `status-pill status-${status.toLowerCase()}`;
 }
 
 function TechnicianCard({ technician, index }: { technician: Technician; index: number }) {
@@ -95,6 +121,7 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
 }
 
 function QuoteRequestButton({ technician }: { technician: Technician }) {
+  const auth = useAuth();
   const [open, setOpen] = useState(false);
   const [success, setSuccess] = useState(false);
   const [ratingToken, setRatingToken] = useState('');
@@ -117,7 +144,7 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
     setError('');
     try {
       const created = await mutation.mutateAsync({ id: technician.id, data: input });
-      await queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() });
+      await queryClient.invalidateQueries({ queryKey: getListMyQuoteRequestsQueryKey() });
       setRatingToken(created.ratingToken);
       setSuccess(true);
     } catch {
@@ -125,7 +152,10 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
     }
   };
   return <>
-    <button type="button" className="quote-button" onClick={() => { setOpen(true); setSuccess(false); setError(''); }} data-testid={`button-request-quote-${technician.id}`}>Request a quote <ChevronRight size={15} /></button>
+      <button type="button" className="quote-button" onClick={() => {
+        if (!auth.isAuthenticated) { auth.login('/'); return; }
+        setOpen(true); setSuccess(false); setError('');
+      }} data-testid={`button-request-quote-${technician.id}`}>Request a quote <ChevronRight size={15} /></button>
     {open && <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby={`quote-title-${technician.id}`}>
         <button className="quote-close" type="button" aria-label="Close request form" onClick={() => setOpen(false)} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
@@ -273,6 +303,7 @@ function validateStep(step: number, values: FormValues): string {
 }
 
 function Registration() {
+  const auth = useAuth();
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [error, setError] = useState('');
@@ -331,6 +362,13 @@ function Registration() {
       </div>
     </div>
   </section>;
+
+  if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
+  if (!auth.isAuthenticated) return <SignInGate
+    title="Sign in to create your profile"
+    text="Your technician profile will be linked to your account so you can manage it securely."
+    returnTo="/registro"
+  />;
 
   const question = questions[step];
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -391,11 +429,54 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
   return <div className="review-row"><span className="review-label">{label}</span><span className="review-value">{value || '—'}</span></div>;
 }
 
+function MyRequests() {
+  const auth = useAuth();
+  const query = useListMyQuoteRequests({
+    query: {
+      enabled: auth.isAuthenticated,
+      refetchInterval: 30_000,
+    },
+  });
+
+  if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
+  if (!auth.isAuthenticated) return <SignInGate
+    title="Sign in to view your requests"
+    text="Your quote requests and private feedback links are available only to the account that created them."
+    returnTo="/my-requests"
+  />;
+
+  return <main className="directory my-requests-page">
+    <section className="my-requests-heading">
+      <div><p className="eyebrow">YOUR REPAIRS</p><h1>My requests</h1><p>Track each conversation and reach your technician when the quote is accepted.</p></div>
+      <Link href="/" className="nav-cta">Find a technician</Link>
+    </section>
+    {query.isLoading ? <div className="my-request-state" role="status">Loading your requests…</div> :
+      query.isError ? <div className="my-request-state" role="alert"><CircleAlert size={20} /><p>Your requests could not load.</p><button type="button" className="retry-button" onClick={() => void query.refetch()}><RefreshCw size={15} /> Try again</button></div> :
+      !query.data?.length ? <div className="my-request-state"><CalendarDays size={20} /><h2>No requests yet</h2><p>When you request a quote, it will appear here.</p><Link href="/" className="nav-cta">Browse technicians</Link></div> :
+      <div className="my-request-list">
+        {query.data.map((request: MyQuoteRequest) => <article className="my-request-card" key={request.id} data-testid={`my-request-${request.id}`}>
+          <div className="my-request-top">
+            <div><p className="eyebrow">{request.technicianTrade}</p><h2>{request.technicianFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {request.zone}</p></div>
+            <span className={statusPillClass(request.status)}>{request.status}</span>
+          </div>
+          <p className="my-request-description">{request.repairDescription}</p>
+          <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(request.preferredDate)}</span><span>Sent {dateLabel(request.createdAt)}</span></div>
+          {request.status === 'Accepted' && request.technicianWhatsappPhone && <div className="accepted-contact" data-testid={`accepted-contact-${request.id}`}>
+            <div><strong>Quote accepted</strong><span>The technician’s WhatsApp is now available for this request.</span><b>{request.technicianWhatsappPhone}</b></div>
+            <a href={`https://wa.me/${request.technicianWhatsappPhone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="whatsapp-link"><MessageCircle size={15} /> Open WhatsApp</a>
+          </div>}
+        </article>)}
+      </div>}
+  </main>;
+}
+
 function PrivateRating() {
+  const auth = useAuth();
   const token = new URLSearchParams(window.location.search).get('token') ?? '';
   const hasToken = token.length >= 40 && token.length <= 60;
+  const returnTo = `${window.location.pathname}${window.location.search}`;
   const query = useGetRatingDetails({ token: hasToken ? token : '' }, {
-    query: { enabled: hasToken, queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
+    query: { enabled: hasToken && auth.isAuthenticated, queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
   });
   const submitRating = useSubmitRating();
   const [stars, setStars] = useState(0);
@@ -416,13 +497,18 @@ function PrivateRating() {
     }
   };
 
+  if (auth.isLoading) return <main className="rating-page"><section className="rating-card" role="status"><div className="rating-lock"><LockKeyhole size={19} /></div><RatingState title="Checking your sign-in" text="Your private rating is available to the account that made the request." testId="rating-auth-loading" /></section></main>;
+  if (!auth.isAuthenticated) return <SignInGate title="Sign in to continue" text="Only the client who made this request can view or submit its rating." returnTo={returnTo} />;
+
   return <main className="rating-page">
     <section className="rating-card" aria-labelledby="rating-heading">
       <div className="rating-lock"><LockKeyhole size={19} /></div>
       <p className="eyebrow">Private customer feedback</p>
       {!hasToken ? <RatingState title="This link doesn’t look right" text="Check that you opened the complete private link from your request confirmation." testId="rating-invalid-link" /> :
       query.isLoading ? <div className="rating-loading" role="status" data-testid="rating-loading"><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /><div className="skeleton rating-skeleton" /></div> :
-      query.isError ? (Number((query.error as { status?: number } | null)?.status) === 404
+      query.isError ? (Number((query.error as { status?: number } | null)?.status) === 403
+        ? <RatingState title="This request belongs to another account" text="Sign in with the account that submitted the quote request." testId="rating-wrong-account" action={<button className="retry-button" type="button" onClick={() => auth.logout(returnTo)} data-testid="button-switch-rating-account"><LogOut size={14} /> Sign out to switch accounts</button>} />
+        : Number((query.error as { status?: number } | null)?.status) === 404
         ? <RatingState title="This private link isn’t available" text="It may be invalid or no longer active. Check that you opened the complete link from your request confirmation." testId="rating-invalid-link" />
         : <RatingState title="We couldn’t open this link" text="There may be a connection issue. Try loading it again." testId="rating-api-error" action={<button className="retry-button" type="button" onClick={() => query.refetch()} data-testid="button-retry-rating">Try again</button>} />) :
       !details ? <RatingState title="This private link isn’t available" text="Check the link and try again." testId="rating-invalid-link" /> :
@@ -458,11 +544,8 @@ function Router() {
       <Route path="/" component={Directory} />
       <Route path="/registro" component={Registration} />
       <Route path="/rate" component={PrivateRating} />
-      <Route path="/admin">
-        <Suspense fallback={<main className="admin-page"><div className="admin-state" role="status">Loading operations…</div></main>}>
-          <Admin />
-        </Suspense>
-      </Route>
+      <Route path="/my-requests" component={MyRequests} />
+      <Route path="/admin" component={AdminRoute} />
       <Route component={NotFound} />
     </Switch>
   </RoutedErrorBoundary>;
@@ -473,14 +556,37 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
 }
 
+function AdminRoute() {
+  const auth = useAuth();
+  if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
+  if (!auth.isAuthenticated) return <SignInGate
+    title="Sign in to open operations"
+    text="This area is restricted to the authorized iChamba administrator."
+    returnTo="/admin"
+  />;
+  if (auth.user?.username?.trim().toLocaleLowerCase('en-US') !== 'jonathanfloresc') {
+    return <main className="auth-page"><section className="auth-card access-denied" role="alert">
+      <div className="auth-icon"><CircleAlert size={20} /></div>
+      <p className="eyebrow">Restricted area</p>
+      <h1>Access denied</h1>
+      <p>This account is not authorized to open iChamba operations.</p>
+      <button type="button" className="quote-submit" onClick={() => auth.logout('/admin')} data-testid="button-switch-admin-account"><LogOut size={15} /> Sign out to switch accounts</button>
+      <Link className="auth-back-link" href="/">Return to the public directory</Link>
+    </section></main>;
+  }
+  return <Suspense fallback={<main className="admin-page"><div className="admin-state" role="status">Loading operations…</div></main>}><Admin /></Suspense>;
+}
+
 function App() {
   return <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-        <div className="site-shell"><Router /></div>
-      </WouterRouter>
-      <Toaster />
-    </TooltipProvider>
+    <AuthProvider basePath={import.meta.env.BASE_URL}>
+      <TooltipProvider>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <div className="site-shell"><Router /></div>
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>;
 }
 

@@ -14,6 +14,8 @@ tags:
     description: Public directory and technician registration
   - name: ratings
     description: Private request ratings and public technician summaries
+  - name: Auth
+    description: Browser sign-in and session status
 paths:
   /healthz:
     get:
@@ -28,6 +30,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      tags: [Auth]
+      summary: Get the current signed-in user
+      responses:
+        "200":
+          description: Current authentication state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+  /login:
+    get:
+      operationId: beginBrowserLogin
+      tags: [Auth]
+      summary: Start Replit sign-in
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to the OpenID Connect provider
+  /callback:
+    get:
+      operationId: handleBrowserLoginCallback
+      tags: [Auth]
+      summary: Complete browser sign-in
+      responses:
+        "302":
+          description: Redirect to the validated return path
+  /logout:
+    get:
+      operationId: logoutBrowserSession
+      tags: [Auth]
+      summary: End the current browser session
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect after clearing the browser session
   /technicians:
     get:
       operationId: listTechnicians
@@ -65,6 +115,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/technicians:
     get:
       operationId: listAdminTechnicians
@@ -79,6 +135,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AdminTechnician"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator access is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/summary:
     get:
       operationId: getAdminSummary
@@ -91,6 +159,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminSummary"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator access is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/technicians/{id}/status:
     patch:
       operationId: updateTechnicianStatus
@@ -123,6 +203,38 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Technician not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator access is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /my/quote-requests:
+    get:
+      operationId: listMyQuoteRequests
+      tags: [quote requests]
+      summary: List quote requests made by the signed-in client
+      responses:
+        "200":
+          description: The current client's requests, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyQuoteRequest"
+        "401":
+          description: Sign-in is required
           content:
             application/json:
               schema:
@@ -163,6 +275,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /ratings:
     get:
       operationId: getRatingDetails
@@ -191,6 +309,18 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Rating link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: This rating belongs to a different signed-in client
           content:
             application/json:
               schema:
@@ -238,6 +368,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: This rating belongs to a different signed-in client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/quote-requests:
     get:
       operationId: listAdminQuoteRequests
@@ -252,6 +394,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/AdminQuoteRequest"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator access is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/quote-requests/{id}/status:
     patch:
       operationId: updateQuoteRequestStatus
@@ -288,6 +442,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator access is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
     HealthStatus:
@@ -297,6 +463,31 @@ components:
           type: string
       required:
         - status
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: [string, "null"]
+        email:
+          type: [string, "null"]
+          format: email
+        firstName:
+          type: [string, "null"]
+        lastName:
+          type: [string, "null"]
+        profileImageUrl:
+          type: [string, "null"]
+      required: [id, username, email, firstName, lastName, profileImageUrl]
+    AuthUserEnvelope:
+      type: object
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+      required: [user]
     Trade:
       type: string
       enum:
@@ -568,6 +759,18 @@ components:
         - preferredDate
         - status
         - createdAt
+    MyQuoteRequest:
+      allOf:
+        - $ref: "#/components/schemas/QuoteRequest"
+        - type: object
+          properties:
+            technicianFirstName:
+              type: string
+            technicianTrade:
+              $ref: "#/components/schemas/Trade"
+            technicianWhatsappPhone:
+              type: [string, "null"]
+          required: [technicianFirstName, technicianTrade, technicianWhatsappPhone]
     QuoteRequestCreated:
       allOf:
         - $ref: "#/components/schemas/QuoteRequest"

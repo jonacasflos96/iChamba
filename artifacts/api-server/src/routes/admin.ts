@@ -12,8 +12,10 @@ import {
   UpdateTechnicianStatusParams,
   UpdateTechnicianStatusResponse,
 } from "@workspace/api-zod";
+import { requireAdmin } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
+router.use("/admin", requireAdmin);
 
 const quoteRequestFields = {
   id: quoteRequestsTable.id,

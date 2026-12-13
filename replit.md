@@ -9,7 +9,7 @@ iChamba connects people in Mexico who need small home repairs with local technic
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `DATABASE_URL` for Postgres and `REPL_ID` for Replit OIDC sign-in
 
 ## Stack
 
@@ -35,6 +35,8 @@ iChamba connects people in Mexico who need small home repairs with local technic
 - New technician profiles start as `Pending`; only `Verified` profiles appear in the public directory.
 - Quote requests are stored separately and linked to technicians; new requests start as `New`.
 - Each quote request gets a one-time private rating link; ratings are accepted only after the request is `Completed`.
+- New technician profiles and quote requests store the signed-in Replit user ID as owner/client; never accept these IDs from form input.
+- Ratings require both the request token and the signed-in account that created the request.
 
 ## Product
 
@@ -43,17 +45,20 @@ iChamba connects people in Mexico who need small home repairs with local technic
 - The directory shows average ratings, completed-job counts, and up to three recent comments; customers can filter by trade/area and sort by rating or starting price.
 - `/admin` provides a technician status board and a quote-request status list.
 - `/admin` also shows counts by status, the average customer rating, verified technicians by trade, and downloadable technician/request CSVs.
+- `/admin` and its API require Replit Auth and are restricted to the Replit username `jonathanfloresc`.
+- The public directory stays readable without sign-in. Client WhatsApp numbers are returned only in that client's requests after a request is `Accepted`.
 
 ## User preferences
 
 - Keep the entire app interface in English and display prices in MXN.
 - Keep the existing light, warm, deep-green visual style and prioritize mobile use.
-- Leave `/admin` without sign-in for now; the user plans to add Replit Auth protection later.
+- Use Replit Auth for technician registration, quote requests, ratings, and `/admin`; visitors can browse the directory without signing in.
 
 ## Gotchas
 
-- `/admin` is currently unprotected and exposes technician WhatsApp numbers; do not treat it as private until authentication is added.
+- Keep all `/admin` API routes behind the username allowlist; the technician export contains WhatsApp numbers.
 - Private rating links act as bearer access; the database stores only a hash of each token. Do not log or share the token.
+- Never include `whatsappPhone` in public technician responses or quote-request responses; only return it from the signed-in client's accepted-request view.
 - `pnpm --filter @workspace/db run push` changes the development database only.
 - Run API code generation after editing the OpenAPI contract.
 

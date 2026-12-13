@@ -11,6 +11,10 @@ import {
 const router: IRouter = Router();
 
 router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to request a quote." });
+    return;
+  }
   const params = CreateQuoteRequestParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: "Invalid technician." });
@@ -58,6 +62,7 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     .insert(quoteRequestsTable)
     .values({
       technicianId: technician.id,
+      clientId: req.user.id,
       ...parsed.data,
       preferredDate: parsed.data.preferredDate.toISOString().slice(0, 10),
       ratingTokenHash,

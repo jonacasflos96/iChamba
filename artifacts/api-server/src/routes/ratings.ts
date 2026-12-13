@@ -17,6 +17,10 @@ function hashToken(token: string): string {
 }
 
 router.get("/ratings", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to access this rating." });
+    return;
+  }
   const query = GetRatingDetailsQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: "This private rating link is invalid." });
@@ -26,6 +30,7 @@ router.get("/ratings", async (req, res): Promise<void> => {
   const [row] = await db
     .select({
       requestStatus: quoteRequestsTable.status,
+      clientId: quoteRequestsTable.clientId,
       technicianFirstName: techniciansTable.firstName,
       technicianTrade: techniciansTable.trade,
       preferredDate: quoteRequestsTable.preferredDate,
@@ -43,6 +48,10 @@ router.get("/ratings", async (req, res): Promise<void> => {
     res.status(404).json({ error: "This private rating link could not be found." });
     return;
   }
+  if (row.clientId !== req.user.id) {
+    res.status(403).json({ error: "This private rating belongs to a different account." });
+    return;
+  }
 
   res.json(GetRatingDetailsResponse.parse({
     requestStatus: row.requestStatus,
@@ -56,6 +65,10 @@ router.get("/ratings", async (req, res): Promise<void> => {
 });
 
 router.post("/ratings", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to submit a rating." });
+    return;
+  }
   const query = SubmitRatingQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: "This private rating link is invalid." });
@@ -77,6 +90,7 @@ router.post("/ratings", async (req, res): Promise<void> => {
       id: quoteRequestsTable.id,
       technicianId: quoteRequestsTable.technicianId,
       status: quoteRequestsTable.status,
+      clientId: quoteRequestsTable.clientId,
     })
     .from(quoteRequestsTable)
     .where(eq(quoteRequestsTable.ratingTokenHash, hashToken(query.data.token)))
@@ -84,6 +98,10 @@ router.post("/ratings", async (req, res): Promise<void> => {
 
   if (!request) {
     res.status(404).json({ error: "This private rating link could not be found." });
+    return;
+  }
+  if (request.clientId !== req.user.id) {
+    res.status(403).json({ error: "This private rating belongs to a different account." });
     return;
   }
 

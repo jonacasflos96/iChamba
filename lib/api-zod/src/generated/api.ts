@@ -18,6 +18,47 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Get the current signed-in user
+ */
+export const GetCurrentAuthUserResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "username": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Start Replit sign-in
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  "returnTo": zod.coerce.string().optional()
+})
+
+export const BeginBrowserLoginResponse = zod.void()
+
+
+/**
+ * @summary Complete browser sign-in
+ */
+export const HandleBrowserLoginCallbackResponse = zod.void()
+
+
+/**
+ * @summary End the current browser session
+ */
+export const LogoutBrowserSessionQueryParams = zod.object({
+  "returnTo": zod.coerce.string().optional()
+})
+
+export const LogoutBrowserSessionResponse = zod.void()
+
+
+/**
  * @summary List public technician profiles
  */
 export const listTechniciansResponseAverageRatingMin = 1;
@@ -173,6 +214,26 @@ export const UpdateTechnicianStatusResponse = zod.object({
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
   "createdAt": zod.coerce.date()
 })
+
+
+/**
+ * @summary List quote requests made by the signed-in client
+ */
+export const ListMyQuoteRequestsResponseItem = zod.object({
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "technicianFirstName": zod.string(),
+  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "technicianWhatsappPhone": zod.string().nullable()
+}))
+export const ListMyQuoteRequestsResponse = zod.array(ListMyQuoteRequestsResponseItem)
 
 
 /**

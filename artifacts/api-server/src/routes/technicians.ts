@@ -107,6 +107,10 @@ router.get("/technicians", async (_req, res): Promise<void> => {
 });
 
 router.post("/technicians", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to create a technician profile." });
+    return;
+  }
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     res.status(400).json({ error: "Please check the profile details." });
@@ -141,6 +145,7 @@ router.post("/technicians", async (req, res): Promise<void> => {
     .insert(techniciansTable)
     .values({
       ...parsed.data,
+      ownerId: req.user.id,
       whatsappPhone:
         phoneDigits.length === 10 ? `+52${phoneDigits}` : `+${phoneDigits}`,
     })
