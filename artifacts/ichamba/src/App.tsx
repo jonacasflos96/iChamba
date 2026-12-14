@@ -372,6 +372,53 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
   </>;
 }
 
+const howItWorksSteps = [
+  {
+    number: '1',
+    title: 'Find your technician',
+    description: 'Browse by service and neighborhood, compare prices and reviews.',
+    icon: Search,
+  },
+  {
+    number: '2',
+    title: 'Request a quote',
+    description: 'Describe the job, get a price before anyone comes.',
+    icon: Send,
+  },
+  {
+    number: '3',
+    title: 'Get it done and rate',
+    description: 'Pay the technician directly and leave a review.',
+    icon: Star,
+  },
+] as const;
+
+function HowItWorks() {
+  return (
+    <section className="how-it-works" aria-labelledby="how-it-works-heading" data-testid="section-how-it-works">
+      <div className="how-it-works-head">
+        <p className="eyebrow">Simple and transparent</p>
+        <h2 id="how-it-works-heading">How it works</h2>
+      </div>
+      <ol className="how-steps">
+        {howItWorksSteps.map(({ number, title, description, icon: Icon }) => (
+          <li className="how-step" key={number} data-testid={`how-step-${number}`}>
+            <div className="how-step-top">
+              <span className="how-step-icon" aria-hidden="true"><Icon size={18} /></span>
+              <span className="how-step-number" aria-hidden="true">0{number}</span>
+            </div>
+            <h3>{number}. {title}</h3>
+            <p>{description}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="how-technician-line" data-testid="text-how-technicians">
+        <span className="how-tech-label">For technicians:</span> Offer your services → get verified → receive job requests
+      </p>
+    </section>
+  );
+}
+
 function TechnicianSkeleton() {
   return <div className="skeleton-card" aria-hidden="true"><div className="skeleton skeleton-portrait" /><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /></div>;
 }
@@ -414,6 +461,7 @@ function Directory() {
           <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Clear profiles. No pricing surprises.</span></div>
         </div>
       </section>
+      <HowItWorks />
       <CategoryNav />
       <section className="filters" aria-label="Technician filters">
         <label className="search-box">
