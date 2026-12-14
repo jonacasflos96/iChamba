@@ -1,6 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
+import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, CircleAlert, Euro, HeartHandshake, MapPin, Search, ShieldCheck, Sparkles, Tag, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import {
   getHealthCheckQueryKey,
   getGetRatingDetailsQueryKey,
@@ -538,6 +538,75 @@ function PlatformTestimonialsCarousel() {
   );
 }
 
+const technicianBenefits = [
+  {
+    title: 'More jobs, every month',
+    description: 'Steady requests instead of word of mouth.',
+    icon: Briefcase,
+  },
+  {
+    title: 'Social security support',
+    description: 'Help registering for social protection and accident cover.',
+    icon: HeartHandshake,
+  },
+  {
+    title: 'Discounts at tool stores',
+    description: 'Partner discounts on tools and materials.',
+    icon: Tag,
+  },
+  {
+    title: 'A verified profile',
+    description: 'Badge, reviews and job history that win clients.',
+    icon: BadgeCheck,
+  },
+  {
+    title: 'Free to join',
+    description: 'No fee to create a profile.',
+    icon: Sparkles,
+  },
+  {
+    title: 'You set your prices',
+    description: 'Stay in full control of your starting rates and quotes.',
+    icon: Euro,
+  },
+] as const;
+
+function WhyJoinSection({ onCtaClick }: { onCtaClick?: () => void }) {
+  return (
+    <section className="why-join" aria-labelledby="why-join-heading" data-testid="section-why-join">
+      <div className="why-join-head">
+        <p className="eyebrow">For technicians</p>
+        <h2 id="why-join-heading">Why join iChamba</h2>
+      </div>
+      <div className="why-join-grid">
+        {technicianBenefits.map(({ title, description, icon: Icon }) => (
+          <article className="why-join-card" key={title}>
+            <span className="why-join-icon" aria-hidden="true"><Icon size={18} /></span>
+            <div className="why-join-copy">
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="why-join-footer">
+        {onCtaClick ? (
+          <button type="button" className="why-join-cta" onClick={onCtaClick} data-testid="button-why-join-cta">
+            Create my technician profile <ChevronRight size={16} />
+          </button>
+        ) : (
+          <Link href="/registro" className="why-join-cta" data-testid="link-why-join-cta">
+            Create my technician profile <ChevronRight size={16} />
+          </Link>
+        )}
+        <p className="why-join-note" data-testid="text-why-join-note">
+          Benefits shown are part of the iChamba roadmap; partner offers are examples for this demo.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function TechnicianSkeleton() {
   return <div className="skeleton-card" aria-hidden="true"><div className="skeleton skeleton-portrait" /><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /></div>;
 }
@@ -581,6 +650,7 @@ function Directory() {
         </div>
       </section>
       <HowItWorks />
+      <WhyJoinSection />
       <CategoryNav />
       <section className="filters" aria-label="Technician filters">
         <label className="search-box">
@@ -766,11 +836,19 @@ function Registration() {
   </section>;
 
   if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
-  if (!auth.isAuthenticated) return <SignInGate
-    title="Sign in to create your profile"
-    text="Your technician profile will be linked to your account so you can manage it securely."
-    returnTo="/registro"
-  />;
+  if (!auth.isAuthenticated) return (
+    <main className="offer-page">
+      <WhyJoinSection onCtaClick={() => auth.login('/registro')} />
+      <section className="auth-card offer-auth-card" aria-labelledby="auth-gate-title">
+        <div className="auth-icon"><UserRound size={20} /></div>
+        <p className="eyebrow">Secure account access</p>
+        <h1 id="auth-gate-title">Sign in to create your profile</h1>
+        <p>Your technician profile will be linked to your account so you can manage it securely.</p>
+        <button type="button" className="quote-submit" onClick={() => auth.login('/registro')} data-testid="button-auth-required"><LogIn size={16} /> Sign in</button>
+        <Link className="auth-back-link" href="/">Return to the public directory</Link>
+      </section>
+    </main>
+  );
   if (auth.user?.role !== 'technician') return <main className="auth-page"><section className="auth-card" role="alert">
     <BrandLogo className="auth-brand-logo" />
     <div className="auth-icon"><CircleAlert size={20} /></div>
@@ -801,7 +879,8 @@ function Registration() {
   const isReview = step === 7;
 
   return <main className="signup-wrap">
-    <section className="signup-card" aria-labelledby="registration-title">
+    <div className="signup-stack">
+      <section className="signup-card" id="technician-signup-form" aria-labelledby="registration-title">
       <div className="signup-top"><span>{editing ? 'My technician profile' : 'Technician sign-up'}</span><span>Step {step + 1} of {questions.length}</span></div>
       {editing && <p className="profile-status-note">Profile status: <strong>{profile.status}</strong></p>}
       <div className="progress-track" aria-label={`Progress: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
@@ -837,7 +916,9 @@ function Registration() {
         </div>
         </div>
       </form>
-    </section>
+      </section>
+      <WhyJoinSection onCtaClick={() => document.getElementById('technician-signup-form')?.scrollIntoView({ behavior: 'smooth' })} />
+    </div>
   </main>;
 }
 

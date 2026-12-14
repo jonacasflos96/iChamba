@@ -934,3 +934,34 @@
   .testimonials-head h2 { font-size:19px; }
   .testimonials-grid { grid-template-columns:1fr; }
 }
+
+.why-join { margin:0 0 24px; padding:26px 26px 22px; border:1px solid #e4e9f0; border-radius:16px; background:#fff; }
+.why-join-head { display:flex; flex-direction:column; gap:2px; margin-bottom:18px; }
+.why-join-head h2 { margin:0; color:#102b50; font-size:21px; font-weight:700; letter-spacing:-.5px; }
+.why-join-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.why-join-card { display:flex; align-items:flex-start; gap:12px; padding:16px; border:1px solid #e8edf4; border-radius:13px; background:#f8fafd; }
+.why-join-icon { flex:0 0 36px; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:#102b50; color:#f58220; }
+.why-join-copy { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.why-join-copy h3 { margin:0; color:#142744; font-size:14px; font-weight:700; letter-spacing:-.2px; }
+.why-join-copy p { margin:0; color:#5c6f86; font-size:12.5px; line-height:1.5; }
+.why-join-footer { display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:20px; padding-top:18px; border-top:1px solid #edf1f6; text-align:center; }
+.why-join-cta { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:12px 22px; border:0; border-radius:999px; background:#f58220; color:#fff; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; transition:background .15s, transform .15s; }
+.why-join-cta:hover { background:#e27112; transform:translateY(-1px); }
+.why-join-note { margin:0; color:#77889c; font-size:11.5px; line-height:1.45; max-width:560px; }
+
+.offer-page { max-width:1120px; width:calc(100% - 48px); margin:0 auto; padding:34px 0 64px; display:flex; flex-direction:column; align-items:center; gap:24px; }
+.offer-page .why-join { width:100%; margin:0; }
+.offer-auth-card { width:min(100%, 480px); }
+.signup-stack { width:min(980px, 100%); display:flex; flex-direction:column; align-items:center; gap:32px; }
+.signup-stack .signup-card { width:min(620px, 100%); }
+.signup-stack .why-join { width:100%; margin:0; }
+
+@media (max-width:940px) {
+  .why-join-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:620px) {
+  .why-join { padding:18px 16px 16px; }
+  .why-join-head h2 { font-size:19px; }
+  .why-join-grid { grid-template-columns:1fr; gap:10px; }
+  .offer-page { width:calc(100% - 32px); padding:22px 0 44px; }
+}
