@@ -120,6 +120,14 @@ export interface RatingRecord {
   /** @maxLength 200 */
   comment: string;
   isDemo: boolean;
+  /** @nullable */
+  reviewerName?: string | null;
+  /** @nullable */
+  reviewerAvatarUrl?: string | null;
+  /** @nullable */
+  reviewerZone?: string | null;
+  /** @nullable */
+  serviceHired?: string | null;
   createdAt: string;
 }
 
@@ -217,6 +225,8 @@ export interface DemoDataDeleteResult {
   ratingsDeleted: number;
   /** @minimum 0 */
   clientsDeleted: number;
+  /** @minimum 0 */
+  testimonialsDeleted: number;
 }
 
 export interface AdminTechnicianStatusCount {
@@ -337,6 +347,22 @@ export interface RatingInput {
      * @maxLength 200
      */
   comment: string;
+}
+
+export interface PlatformTestimonial {
+  id: number;
+  authorName: string;
+  neighborhood: string;
+  /** @nullable */
+  avatarUrl: string | null;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  stars: number;
+  quote: string;
+  isDemo: boolean;
+  createdAt: string;
 }
 
 export interface RatingLinkDetails {

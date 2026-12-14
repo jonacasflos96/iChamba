@@ -4,6 +4,7 @@ import {
   db,
   demoClientsTable,
   demoSeedControlTable,
+  platformTestimonialsTable,
   quoteRequestsTable,
   ratingsTable,
   techniciansTable,
@@ -174,6 +175,9 @@ router.delete("/admin/demo-data", async (_req, res): Promise<void> => {
     const clients = await tx.delete(demoClientsTable)
       .where(eq(demoClientsTable.isDemo, true))
       .returning({ id: demoClientsTable.id });
+    const testimonials = await tx.delete(platformTestimonialsTable)
+      .where(eq(platformTestimonialsTable.isDemo, true))
+      .returning({ id: platformTestimonialsTable.id });
 
     await tx.insert(demoSeedControlTable)
       .values({ id: 1, enabled: false, updatedAt: new Date() })
@@ -187,6 +191,7 @@ router.delete("/admin/demo-data", async (_req, res): Promise<void> => {
       requestsDeleted: requests.length,
       ratingsDeleted: ratings.length,
       clientsDeleted: clients.length,
+      testimonialsDeleted: testimonials.length,
     };
   });
 

@@ -80,6 +80,27 @@ export const LogoutBrowserSessionResponse = zod.void()
 
 
 /**
+ * @summary List public platform testimonials
+ */
+export const listTestimonialsResponseStarsMin = 1;
+export const listTestimonialsResponseStarsMax = 5;
+
+
+
+export const ListTestimonialsResponseItem = zod.object({
+  "id": zod.int(),
+  "authorName": zod.string(),
+  "neighborhood": zod.string(),
+  "avatarUrl": zod.string().nullable(),
+  "stars": zod.int().min(listTestimonialsResponseStarsMin).max(listTestimonialsResponseStarsMax),
+  "quote": zod.string(),
+  "isDemo": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const ListTestimonialsResponse = zod.array(ListTestimonialsResponseItem)
+
+
+/**
  * @summary List public technician profiles
  */
 export const listTechniciansResponseAverageRatingMin = 1;
@@ -117,6 +138,10 @@ export const ListTechniciansResponseItem = zod.object({
   "stars": zod.int().min(listTechniciansResponseRecentCommentsItemStarsMin).max(listTechniciansResponseRecentCommentsItemStarsMax),
   "comment": zod.string().max(listTechniciansResponseRecentCommentsItemCommentMax),
   "isDemo": zod.boolean(),
+  "reviewerName": zod.string().nullish(),
+  "reviewerAvatarUrl": zod.string().nullish(),
+  "reviewerZone": zod.string().nullish(),
+  "serviceHired": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })).max(listTechniciansResponseRecentCommentsMax),
   "createdAt": zod.coerce.date()
@@ -251,13 +276,16 @@ export const deleteDemoDataResponseRatingsDeletedMin = 0;
 
 export const deleteDemoDataResponseClientsDeletedMin = 0;
 
+export const deleteDemoDataResponseTestimonialsDeletedMin = 0;
+
 
 
 export const DeleteDemoDataResponse = zod.object({
   "techniciansDeleted": zod.int().min(deleteDemoDataResponseTechniciansDeletedMin),
   "requestsDeleted": zod.int().min(deleteDemoDataResponseRequestsDeletedMin),
   "ratingsDeleted": zod.int().min(deleteDemoDataResponseRatingsDeletedMin),
-  "clientsDeleted": zod.int().min(deleteDemoDataResponseClientsDeletedMin)
+  "clientsDeleted": zod.int().min(deleteDemoDataResponseClientsDeletedMin),
+  "testimonialsDeleted": zod.int().min(deleteDemoDataResponseTestimonialsDeletedMin)
 })
 
 
@@ -346,6 +374,10 @@ export const RateMyCompletedRequestResponse = zod.object({
   "stars": zod.int().min(rateMyCompletedRequestResponseStarsMin).max(rateMyCompletedRequestResponseStarsMax),
   "comment": zod.string().max(rateMyCompletedRequestResponseCommentMax),
   "isDemo": zod.boolean(),
+  "reviewerName": zod.string().nullish(),
+  "reviewerAvatarUrl": zod.string().nullish(),
+  "reviewerZone": zod.string().nullish(),
+  "serviceHired": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -536,6 +568,10 @@ export const GetRatingDetailsResponse = zod.object({
   "stars": zod.int().min(getRatingDetailsResponseRatingOneStarsMin).max(getRatingDetailsResponseRatingOneStarsMax),
   "comment": zod.string().max(getRatingDetailsResponseRatingOneCommentMax),
   "isDemo": zod.boolean(),
+  "reviewerName": zod.string().nullish(),
+  "reviewerAvatarUrl": zod.string().nullish(),
+  "reviewerZone": zod.string().nullish(),
+  "serviceHired": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 }),zod.null()])
 })
@@ -577,6 +613,10 @@ export const SubmitRatingResponse = zod.object({
   "stars": zod.int().min(submitRatingResponseStarsMin).max(submitRatingResponseStarsMax),
   "comment": zod.string().max(submitRatingResponseCommentMax),
   "isDemo": zod.boolean(),
+  "reviewerName": zod.string().nullish(),
+  "reviewerAvatarUrl": zod.string().nullish(),
+  "reviewerZone": zod.string().nullish(),
+  "serviceHired": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 

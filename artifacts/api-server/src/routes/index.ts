@@ -8,12 +8,14 @@ import adminRouter from "./admin";
 import ratingsRouter from "./ratings";
 import publicObjectsRouter from "./public-objects";
 import myJobsRouter from "./my-jobs";
+import testimonialsRouter from "./testimonials";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
 router.use(techniciansRouter);
+router.use(testimonialsRouter);
 router.use(quoteRequestsRouter);
 router.use(myRequestsRouter);
 router.use(myJobsRouter);

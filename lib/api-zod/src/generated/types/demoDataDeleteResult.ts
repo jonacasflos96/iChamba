@@ -15,4 +15,6 @@ export interface DemoDataDeleteResult {
   ratingsDeleted: number;
   /** @minimum 0 */
   clientsDeleted: number;
+  /** @minimum 0 */
+  testimonialsDeleted: number;
 }

@@ -15,5 +15,13 @@ export interface RatingRecord {
   /** @maxLength 200 */
   comment: string;
   isDemo: boolean;
+  /** @nullable */
+  reviewerName?: string | null;
+  /** @nullable */
+  reviewerAvatarUrl?: string | null;
+  /** @nullable */
+  reviewerZone?: string | null;
+  /** @nullable */
+  serviceHired?: string | null;
   createdAt: Date;
 }

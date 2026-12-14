@@ -7,6 +7,7 @@ export const demoClientsTable = pgTable(
     demoKey: text("demo_key").notNull().unique(),
     firstName: text("first_name").notNull(),
     zone: text("zone").notNull(),
+    avatarUrl: text("avatar_url"),
     isDemo: boolean("is_demo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

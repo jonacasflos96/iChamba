@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, avg, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
-import { db, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
+import { db, demoClientsTable, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
 import {
   CreateTechnicianBody,
   CreateTechnicianResponse,
@@ -78,6 +78,10 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       stars: ratingsTable.stars,
       comment: ratingsTable.comment,
       isDemo: ratingsTable.isDemo,
+      serviceHired: ratingsTable.serviceHired,
+      reviewerName: sql<string | null>`coalesce(${demoClientsTable.firstName}, ${quoteRequestsTable.clientFirstName})`.as("reviewer_name"),
+      reviewerAvatarUrl: demoClientsTable.avatarUrl,
+      reviewerZone: sql<string | null>`coalesce(${demoClientsTable.zone}, ${quoteRequestsTable.zone})`.as("reviewer_zone"),
       createdAt: ratingsTable.createdAt,
       rank: sql<number>`row_number() over (
         partition by ${ratingsTable.technicianId}
@@ -85,6 +89,8 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       )`.as("rank"),
     })
     .from(ratingsTable)
+    .leftJoin(quoteRequestsTable, eq(ratingsTable.quoteRequestId, quoteRequestsTable.id))
+    .leftJoin(demoClientsTable, eq(quoteRequestsTable.demoClientId, demoClientsTable.id))
     .where(and(
       inArray(ratingsTable.technicianId, technicianIds),
       ne(ratingsTable.comment, ""),
@@ -97,6 +103,10 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       stars: rankedComments.stars,
       comment: rankedComments.comment,
       isDemo: rankedComments.isDemo,
+      serviceHired: rankedComments.serviceHired,
+      reviewerName: rankedComments.reviewerName,
+      reviewerAvatarUrl: rankedComments.reviewerAvatarUrl,
+      reviewerZone: rankedComments.reviewerZone,
       createdAt: rankedComments.createdAt,
     })
     .from(rankedComments)
@@ -108,10 +118,28 @@ router.get("/technicians", async (_req, res): Promise<void> => {
     row.technicianId,
     row.averageRating === null ? null : Math.round(Number(row.averageRating) * 10) / 10,
   ]));
-  const commentsByTechnician = new Map<number, { stars: number; comment: string; isDemo: boolean; createdAt: Date }[]>();
+  const commentsByTechnician = new Map<number, {
+    stars: number;
+    comment: string;
+    isDemo: boolean;
+    reviewerName: string | null;
+    reviewerAvatarUrl: string | null;
+    reviewerZone: string | null;
+    serviceHired: string | null;
+    createdAt: Date;
+  }[]>();
   for (const row of commentRows) {
     const comments = commentsByTechnician.get(row.technicianId) ?? [];
-    comments.push({ stars: row.stars, comment: row.comment, isDemo: row.isDemo, createdAt: row.createdAt });
+    comments.push({
+      stars: row.stars,
+      comment: row.comment,
+      isDemo: row.isDemo,
+      reviewerName: row.reviewerName,
+      reviewerAvatarUrl: row.reviewerAvatarUrl,
+      reviewerZone: row.reviewerZone,
+      serviceHired: row.serviceHired,
+      createdAt: row.createdAt,
+    });
     commentsByTechnician.set(row.technicianId, comments);
   }
 

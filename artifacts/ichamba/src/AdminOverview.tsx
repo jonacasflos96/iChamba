@@ -5,10 +5,12 @@ import {
   getListAdminQuoteRequestsQueryKey,
   getListAdminTechniciansQueryKey,
   getListTechniciansQueryKey,
+  getListTestimonialsQueryKey,
   useDeleteDemoData,
   useGetAdminSummary,
   useListAdminQuoteRequests,
   useListAdminTechnicians,
+  useListTestimonials,
 } from '@workspace/api-client-react';
 import type { AdminQuoteRequest, AdminTechnician } from '@workspace/api-client-react';
 import { AlertCircle, Download, RefreshCw, Star, Trash2 } from 'lucide-react';
@@ -114,6 +116,7 @@ export default function AdminOverview() {
   const summaryQuery = useGetAdminSummary();
   const technicianQuery = useListAdminTechnicians();
   const requestQuery = useListAdminQuoteRequests();
+  const testimonialsQuery = useListTestimonials();
   const deleteDemo = useDeleteDemoData();
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removeResult, setRemoveResult] = useState<string | null>(null);
@@ -122,7 +125,8 @@ export default function AdminOverview() {
   const maxTradeCount = Math.max(1, ...(summary?.verifiedTechniciansByTrade.map((item) => item.count) ?? []));
   const demoTechCount = technicianQuery.data?.filter((item) => item.isDemo).length ?? 0;
   const demoRequestCount = requestQuery.data?.filter((item) => item.isDemo).length ?? 0;
-  const hasDemoData = demoTechCount > 0 || demoRequestCount > 0;
+  const demoTestimonialCount = testimonialsQuery.data?.filter((item) => item.isDemo).length ?? 0;
+  const hasDemoData = demoTechCount > 0 || demoRequestCount > 0 || demoTestimonialCount > 0;
 
   const confirmDeleteDemoData = async () => {
     setRemoveError(null);
@@ -133,10 +137,11 @@ export default function AdminOverview() {
         queryClient.invalidateQueries({ queryKey: getListAdminTechniciansQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListTestimonialsQueryKey() }),
       ]);
       setConfirmRemove(false);
       setRemoveResult(
-        `Removed ${deleted.techniciansDeleted} demo profiles, ${deleted.requestsDeleted} requests, and ${deleted.ratingsDeleted} reviews.`,
+        `Removed ${deleted.techniciansDeleted} demo profiles, ${deleted.requestsDeleted} requests, ${deleted.ratingsDeleted} reviews, and ${deleted.testimonialsDeleted} testimonials.`,
       );
     } catch {
       setRemoveError('Could not remove demo data. Please try again.');
@@ -168,7 +173,7 @@ export default function AdminOverview() {
       </div>
     </div>
     {confirmRemove && <div className="demo-confirm-bar" role="alert">
-      <span>Remove all demo profiles, fictional clients, requests, and reviews? Real user data will stay untouched.</span>
+      <span>Remove all demo profiles, fictional clients, requests, reviews, and testimonials? Real user data will stay untouched.</span>
       <div className="demo-confirm-actions">
         <button type="button" onClick={() => setConfirmRemove(false)} disabled={deleteDemo.isPending}>Cancel</button>
         <button type="button" className="danger-confirm" onClick={() => void confirmDeleteDemoData()} disabled={deleteDemo.isPending} data-testid="button-confirm-remove-demo">

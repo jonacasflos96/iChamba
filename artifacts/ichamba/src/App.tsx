@@ -18,12 +18,13 @@ import {
   useGetRatingDetails,
   useHealthCheck,
   useListTechnicians,
+  useListTestimonials,
   useListMyQuoteRequests,
   useSubmitRating,
   useUpdateMyJobStatus,
   useUpdateMyTechnicianProfile,
 } from '@workspace/api-client-react';
-import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, MyQuoteRequest, TechnicianJob, TechnicianJobStatusUpdateStatus } from '@workspace/api-client-react';
+import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, RatingRecord, MyQuoteRequest, TechnicianJob, TechnicianJobStatusUpdateStatus } from '@workspace/api-client-react';
 import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
 import BrandLogo from '@/components/brand-logo';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -184,6 +185,39 @@ function statusPillClass(status: string) {
   return `status-pill status-${status.toLowerCase()}`;
 }
 
+function ReviewItem({ entry, fallbackTrade }: { entry: RatingRecord; fallbackTrade: string }) {
+  const reviewerName = entry.reviewerName?.trim() || 'Customer';
+  const initial = reviewerName.slice(0, 1).toLocaleUpperCase('en-US');
+  const service = entry.serviceHired?.trim() || displayTrade(fallbackTrade);
+  return (
+    <blockquote className="recent-comment">
+      <div className="review-author">
+        <span className="review-avatar" aria-hidden="true">
+          {entry.reviewerAvatarUrl ? <img src={entry.reviewerAvatarUrl} alt="" loading="lazy" /> : initial}
+        </span>
+        <div className="review-author-info">
+          <div className="review-author-line">
+            <strong className="review-author-name">{reviewerName}</strong>
+            {entry.isDemo && <span className="demo-badge">Demo</span>}
+          </div>
+          <div className="review-meta-line">
+            {entry.reviewerZone && <span>{entry.reviewerZone}</span>}
+            {entry.reviewerZone && <span aria-hidden="true">·</span>}
+            <span className="review-service">{service}</span>
+          </div>
+        </div>
+        <div className="review-score-col">
+          <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>
+            {Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={10} fill="currentColor" />)}
+          </span>
+          <span className="comment-date">{dateLabel(entry.createdAt)}</span>
+        </div>
+      </div>
+      <p className="review-comment-text">{entry.comment}</p>
+    </blockquote>
+  );
+}
+
 function TechnicianCard({ technician, index }: { technician: Technician; index: number }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const initials = technician.firstName.trim().slice(0, 1).toLocaleUpperCase('en-US');
@@ -223,13 +257,9 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
         <span className="rating-jobs">{technician.completedJobs} completed {technician.completedJobs === 1 ? 'job' : 'jobs'}</span>
       </div>
       {comments.length > 0 ? <div className="recent-comments" data-testid={`comments-technician-${technician.id}`}>
-        {comments.slice(0, 3).map((entry, commentIndex) => <blockquote key={`${entry.createdAt}-${commentIndex}`} className="recent-comment">
-          <div className="comment-head">
-            <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>{Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={10} fill="currentColor" />)}</span>
-            <span className="comment-date">{dateLabel(entry.createdAt)}</span>
-          </div>
-          <span>{entry.comment}</span>
-        </blockquote>)}
+        {comments.slice(0, 3).map((entry, commentIndex) => (
+          <ReviewItem key={`${entry.createdAt}-${commentIndex}`} entry={entry} fallbackTrade={technician.trade} />
+        ))}
       </div> : <p className="no-ratings" data-testid={`empty-rating-${technician.id}`}>No customer feedback yet. Be the first to share your experience.</p>}
       <div className="card-actions">
         <button type="button" className="view-profile-button" onClick={() => setProfileOpen(true)} data-testid={`button-view-profile-${technician.id}`}>View profile</button>
@@ -281,13 +311,9 @@ function TechnicianProfileDialog({ technician, onClose }: { technician: Technici
       <div className="profile-dialog-section">
         <h3>Recent reviews</h3>
         {comments.length > 0 ? <div className="recent-comments">
-          {comments.map((entry, idx) => <blockquote key={`${entry.createdAt}-${idx}`} className="recent-comment">
-            <div className="comment-head">
-              <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>{Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={11} fill="currentColor" />)}</span>
-              <span className="comment-date">{dateLabel(entry.createdAt)}</span>
-            </div>
-            <span>{entry.comment}</span>
-          </blockquote>)}
+          {comments.map((entry, idx) => (
+            <ReviewItem key={`${entry.createdAt}-${idx}`} entry={entry} fallbackTrade={technician.trade} />
+          ))}
         </div> : <p className="no-ratings">No customer feedback yet.</p>}
       </div>
       <div className="profile-dialog-footer">
@@ -419,6 +445,99 @@ function HowItWorks() {
   );
 }
 
+function PlatformTestimonialsCarousel() {
+  const query = useListTestimonials();
+  const testimonials = query.data ?? [];
+  const [visibleCount, setVisibleCount] = useState(() => {
+    if (typeof window === 'undefined') return 3;
+    if (window.innerWidth < 640) return 1;
+    if (window.innerWidth < 980) return 2;
+    return 3;
+  });
+  const [startIndex, setStartIndex] = useState(0);
+
+  useEffect(() => {
+    const update = () => {
+      if (window.innerWidth < 640) setVisibleCount(1);
+      else if (window.innerWidth < 980) setVisibleCount(2);
+      else setVisibleCount(3);
+    };
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  if (query.isLoading || testimonials.length === 0) return null;
+
+  const pageCount = Math.max(1, Math.ceil(testimonials.length / visibleCount));
+  const currentPage = Math.min(Math.floor(startIndex / visibleCount), pageCount - 1);
+  const safeStart = currentPage * visibleCount;
+  const visibleItems = Array.from({ length: Math.min(visibleCount, testimonials.length) }, (_, offset) =>
+    testimonials[(safeStart + offset) % testimonials.length],
+  );
+
+  const prev = () => setStartIndex(((currentPage - 1 + pageCount) % pageCount) * visibleCount);
+  const next = () => setStartIndex(((currentPage + 1) % pageCount) * visibleCount);
+
+  return (
+    <section className="testimonials-section" aria-labelledby="testimonials-heading" data-testid="section-testimonials">
+      <div className="testimonials-head">
+        <div>
+          <p className="eyebrow">Rennes homeowners</p>
+          <h2 id="testimonials-heading">What customers think about us</h2>
+        </div>
+        {pageCount > 1 && (
+          <div className="testimonials-controls" aria-label="Testimonial carousel controls">
+            <button type="button" className="carousel-btn" onClick={prev} aria-label="Previous testimonials" data-testid="button-testimonials-prev">
+              <ChevronLeft size={17} />
+            </button>
+            <button type="button" className="carousel-btn" onClick={next} aria-label="Next testimonials" data-testid="button-testimonials-next">
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="testimonials-grid">
+        {visibleItems.map((item) => (
+          <article className="testimonial-card" key={item.id} data-testid={`card-testimonial-${item.id}`}>
+            <div className="testimonial-author">
+              <span className="testimonial-avatar" aria-hidden="true">
+                {item.avatarUrl ? <img src={item.avatarUrl} alt={item.authorName} loading="lazy" /> : item.authorName.slice(0, 1).toLocaleUpperCase('en-US')}
+              </span>
+              <div className="testimonial-author-info">
+                <div className="testimonial-author-line">
+                  <strong>{item.authorName}</strong>
+                  {item.isDemo && <span className="demo-badge">Demo</span>}
+                </div>
+                <span className="testimonial-zone"><MapPin size={12} aria-hidden="true" /> {item.neighborhood}</span>
+              </div>
+            </div>
+            <div className="testimonial-stars" aria-label={`${item.stars} out of 5 stars`}>
+              {Array.from({ length: item.stars }, (_, starIndex) => <Star key={starIndex} size={13} fill="currentColor" />)}
+            </div>
+            <p className="testimonial-quote">“{item.quote}”</p>
+          </article>
+        ))}
+      </div>
+      {pageCount > 1 && (
+        <div className="testimonials-dots" role="tablist" aria-label="Testimonial slides">
+          {Array.from({ length: pageCount }, (_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              role="tab"
+              aria-selected={idx === currentPage}
+              aria-label={`Show testimonials page ${idx + 1}`}
+              className={`carousel-dot ${idx === currentPage ? 'active' : ''}`}
+              onClick={() => setStartIndex(idx * visibleCount)}
+              data-testid={`button-testimonials-dot-${idx}`}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function TechnicianSkeleton() {
   return <div className="skeleton-card" aria-hidden="true"><div className="skeleton skeleton-portrait" /><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /></div>;
 }
@@ -503,6 +622,7 @@ function Directory() {
       ) : (
         <div className="tech-grid" aria-live="polite">{sorted.map((technician, index) => <TechnicianCard key={technician.id} technician={technician} index={index} />)}</div>
       )}
+      <PlatformTestimonialsCarousel />
       <footer className="directory-footer">
         <span>iChamba · Trusted local trades, close to home.</span>
         <span>

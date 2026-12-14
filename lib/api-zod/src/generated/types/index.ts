@@ -25,6 +25,7 @@ export * from './logoutBrowserSessionParams';
 export * from './myQuoteRequest';
 export * from './myTechnicianProfile';
 export * from './myTechnicianProfileEnvelope';
+export * from './platformTestimonial';
 export * from './quoteRequest';
 export * from './quoteRequestCreated';
 export * from './quoteRequestInput';

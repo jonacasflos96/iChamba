@@ -15,6 +15,7 @@ export const ratingsTable = pgTable(
       .references(() => techniciansTable.id),
     stars: integer("stars").notNull(),
     comment: text("comment").notNull(),
+    serviceHired: text("service_hired"),
     isDemo: boolean("is_demo").notNull().default(false),
     demoKey: text("demo_key").unique(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

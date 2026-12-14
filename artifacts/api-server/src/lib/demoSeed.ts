@@ -3,6 +3,7 @@ import {
   db,
   demoClientsTable,
   demoSeedControlTable,
+  platformTestimonialsTable,
   quoteRequestsTable,
   ratingsTable,
   techniciansTable,
@@ -10,6 +11,7 @@ import {
 import {
   demoClients,
   demoJobDescriptions,
+  demoPlatformTestimonials,
   demoRatingSets,
   demoReviewComments,
   demoReviewDates,
@@ -40,10 +42,12 @@ export async function seedDemoData(): Promise<void> {
     const clientSeeds = demoTechnicians.flatMap((technician, technicianIndex) =>
       [0, 1, 2, 3].map((reviewIndex) => {
         const reviewDate = demoReviewDates[(technicianIndex + reviewIndex) % demoReviewDates.length];
+        const clientProfile = demoClients[(technicianIndex * 4 + reviewIndex) % demoClients.length];
         return {
           demoKey: `${technician.demoKey}-client-${reviewIndex + 1}`,
-          firstName: demoClients[(technicianIndex * 4 + reviewIndex) % demoClients.length],
+          firstName: clientProfile.name,
           zone: technician.zone,
+          avatarUrl: `/api/storage/public-objects/${clientProfile.avatarKey}.jpg`,
           isDemo: true,
           createdAt: new Date(`${reviewDate}T12:00:00.000Z`),
         };
@@ -53,7 +57,9 @@ export async function seedDemoData(): Promise<void> {
     await tx.insert(demoClientsTable).values(clientSeeds).onConflictDoUpdate({
       target: demoClientsTable.demoKey,
       set: {
+        firstName: sql`excluded.first_name`,
         zone: sql`excluded.zone`,
+        avatarUrl: sql`excluded.avatar_url`,
       },
     });
     const clients = await tx.select({
@@ -116,13 +122,15 @@ export async function seedDemoData(): Promise<void> {
         if (demoClientId == null) {
           throw new Error(`Missing seeded demo client: ${clientDemoKey}`);
         }
+        const clientProfile = demoClients[(technicianIndex * 4 + reviewIndex) % demoClients.length];
         return {
           requestKey: `${technician.demoKey}-request-${reviewIndex + 1}`,
           ratingKey: `${technician.demoKey}-rating-${reviewIndex + 1}`,
           technicianId,
           demoClientId,
-          clientFirstName: demoClients[(technicianIndex * 4 + reviewIndex) % demoClients.length],
+          clientFirstName: clientProfile.name,
           zone: technician.zone,
+          serviceHired: technician.serviceTags[reviewIndex % technician.serviceTags.length] ?? technician.trade,
           repairDescription: descriptions[(technicianIndex + reviewIndex) % descriptions.length],
           preferredDate: earlierDate(reviewDate, 8),
           status: "Completed",
@@ -151,6 +159,7 @@ export async function seedDemoData(): Promise<void> {
     }))).onConflictDoUpdate({
       target: quoteRequestsTable.demoKey,
       set: {
+        clientFirstName: sql`excluded.client_first_name`,
         zone: sql`excluded.zone`,
       },
     });
@@ -170,11 +179,39 @@ export async function seedDemoData(): Promise<void> {
         technicianId: review.technicianId,
         stars: review.stars,
         comment: review.comment,
+        serviceHired: review.serviceHired,
         isDemo: true,
         demoKey: review.ratingKey,
         createdAt: review.ratingCreatedAt,
       }];
-    })).onConflictDoNothing();
+    })).onConflictDoUpdate({
+      target: ratingsTable.demoKey,
+      set: {
+        serviceHired: sql`excluded.service_hired`,
+      },
+    });
+
+    await tx.insert(platformTestimonialsTable).values(
+      demoPlatformTestimonials.map((item) => ({
+        authorName: item.authorName,
+        neighborhood: item.neighborhood,
+        avatarUrl: `/api/storage/public-objects/${item.avatarKey}.jpg`,
+        stars: item.stars,
+        quote: item.quote,
+        isDemo: true,
+        demoKey: item.demoKey,
+        createdAt: new Date(`${item.createdAt}T12:00:00.000Z`),
+      })),
+    ).onConflictDoUpdate({
+      target: platformTestimonialsTable.demoKey,
+      set: {
+        authorName: sql`excluded.author_name`,
+        neighborhood: sql`excluded.neighborhood`,
+        avatarUrl: sql`excluded.avatar_url`,
+        stars: sql`excluded.stars`,
+        quote: sql`excluded.quote`,
+      },
+    });
 
     return { seeded: true, technicians: techRows.length };
   });
