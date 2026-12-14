@@ -47,6 +47,10 @@ import type {
   MyTechnicianProfile,
   MyTechnicianProfileEnvelope,
   PlatformTestimonial,
+  Portrait,
+  PortraitConfirmation,
+  PortraitUpload,
+  PortraitUploadInput,
   ProposalInput,
   QuoteRequestCreated,
   QuoteRequestInput,
@@ -2735,6 +2739,236 @@ export const useRateMyCompletedRequest = <TError = ErrorType<Error>,
       > => {
       return useMutation(getRateMyCompletedRequestMutationOptions(options), queryClient);
     }
+
+export const getRequestPortraitUploadUrl = () => {
+
+
+
+
+  return `/api/my/portrait/upload`
+}
+
+export const requestPortraitUpload = async (portraitUploadInput: PortraitUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<PortraitUpload> => {
+
+  return customFetch<PortraitUpload>(getRequestPortraitUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(portraitUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestPortraitUploadMutationKey = () => ['requestPortraitUpload'] as const;
+
+export const getRequestPortraitUploadMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPortraitUpload>>, TError,RequestPortraitUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestPortraitUpload>>, TError,RequestPortraitUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestPortraitUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestPortraitUpload>>, RequestPortraitUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestPortraitUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestPortraitUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestPortraitUpload>>>
+    export type RequestPortraitUploadMutationBody = BodyType<PortraitUploadInput>
+    export type RequestPortraitUploadMutationError = ErrorType<Error>
+    export type RequestPortraitUploadMutationVariables = {data: BodyType<PortraitUploadInput>}
+
+    export const useRequestPortraitUpload = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPortraitUpload>>, TError,RequestPortraitUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestPortraitUpload>>,
+        TError,
+        RequestPortraitUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestPortraitUploadMutationOptions(options), queryClient);
+    }
+
+export const getConfirmPortraitUrl = () => {
+
+
+
+
+  return `/api/my/portrait/confirm`
+}
+
+export const confirmPortrait = async (portraitConfirmation: PortraitConfirmation, options?: Parameters<typeof customFetch>[1]): Promise<Portrait> => {
+
+  return customFetch<Portrait>(getConfirmPortraitUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(portraitConfirmation)
+  }
+);}
+
+
+
+
+
+export const getConfirmPortraitMutationKey = () => ['confirmPortrait'] as const;
+
+export const getConfirmPortraitMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPortrait>>, TError,ConfirmPortraitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmPortrait>>, TError,ConfirmPortraitMutationVariables, TContext> => {
+
+const mutationKey = getConfirmPortraitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmPortrait>>, ConfirmPortraitMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmPortrait(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmPortraitMutationResult = NonNullable<Awaited<ReturnType<typeof confirmPortrait>>>
+    export type ConfirmPortraitMutationBody = BodyType<PortraitConfirmation>
+    export type ConfirmPortraitMutationError = ErrorType<Error>
+    export type ConfirmPortraitMutationVariables = {data: BodyType<PortraitConfirmation>}
+
+    export const useConfirmPortrait = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPortrait>>, TError,ConfirmPortraitMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmPortrait>>,
+        TError,
+        ConfirmPortraitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmPortraitMutationOptions(options), queryClient);
+    }
+
+export const getGetPortraitUrl = (id: string,) => {
+
+
+
+
+  return `/api/portraits/${id}`
+}
+
+export const getPortrait = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPortraitUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortraitQueryKey = (id: string,) => {
+    return [
+    `/api/portraits/${id}`
+    ] as const;
+    }
+
+
+export const getGetPortraitQueryOptions = <TData = Awaited<ReturnType<typeof getPortrait>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortrait>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortraitQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortrait>>> = ({ signal }) => getPortrait(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortrait>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortraitQueryResult = NonNullable<Awaited<ReturnType<typeof getPortrait>>>
+export type GetPortraitQueryError = ErrorType<void>
+
+
+export function useGetPortrait<TData = Awaited<ReturnType<typeof getPortrait>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortrait>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortrait>>,
+          TError,
+          Awaited<ReturnType<typeof getPortrait>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortrait<TData = Awaited<ReturnType<typeof getPortrait>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortrait>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortrait>>,
+          TError,
+          Awaited<ReturnType<typeof getPortrait>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortrait<TData = Awaited<ReturnType<typeof getPortrait>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortrait>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortrait<TData = Awaited<ReturnType<typeof getPortrait>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortrait>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortraitQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetMyTechnicianProfileUrl = () => {
 

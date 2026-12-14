@@ -1,0 +1,61 @@
+.photo-picker,
+.saved-profile {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  color: #102b50;
+  text-align: center;
+}
+.profile-preview {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+  background: #e5edf6;
+  color: #637690;
+  margin: 0 auto;
+  border: 4px solid white;
+  box-shadow: 0 0 0 1px #dde5ef;
+}
+.photo-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.photo-picker [role="status"],
+.saved-profile p {
+  font-size: 14px;
+  color: #516784;
+  margin: 0;
+}
+.profile-preview.compact {
+  width: 82px;
+  height: 82px;
+  margin-bottom: 14px;
+}
+.saved-profile h1 {
+  font-size: 30px;
+  line-height: 1.1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.saved-profile .review-box {
+  width: 100%;
+  text-align: left;
+  min-width: 0;
+}
+.saved-profile .review-row {
+  overflow-wrap: anywhere;
+}
+.saved-profile .saved-confirmation {
+  color: #246845;
+  font-weight: 600;
+}
+@media (min-width: 801px) and (pointer: fine) {
+  .photo-picker .camera-button {
+    display: none;
+  }
+}

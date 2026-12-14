@@ -9,6 +9,8 @@ import type { TechnicianStatus } from './technicianStatus';
 import type { Trade } from './trade';
 
 export interface MyTechnicianProfile {
+  /** @nullable */
+  portraitUrl: string | null;
   id: number;
   firstName: string;
   trade: Trade;

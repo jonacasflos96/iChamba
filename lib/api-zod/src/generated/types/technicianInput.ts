@@ -8,6 +8,7 @@
 import type { Trade } from './trade';
 
 export interface TechnicianInput {
+  portraitUrl: string;
   /**
      * @minLength 2
      * @maxLength 80

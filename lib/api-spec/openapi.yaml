@@ -752,6 +752,69 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /my/portrait/upload:
+    post:
+      operationId: requestPortraitUpload
+      tags: [technicians]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortraitUploadInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortraitUpload"
+        default:
+          description: Photo processing failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /my/portrait/confirm:
+    post:
+      operationId: confirmPortrait
+      tags: [technicians]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortraitConfirmation"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Portrait"
+        default:
+          description: Photo processing failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /portraits/{id}:
+    get:
+      operationId: getPortrait
+      tags: [technicians]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Profile photo
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "404":
+          description: Photo unavailable
   /my/technician-profile:
     get:
       operationId: getMyTechnicianProfile
@@ -1245,10 +1308,33 @@ components:
     QuoteRequestStatus:
       type: string
       enum: [New, Quoted, Accepted, Declined, Completed]
+    PortraitUploadInput:
+      type: object
+      properties:
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        size: { type: integer, minimum: 1, maximum: 5242880 }
+      required: [contentType, size]
+    PortraitUpload:
+      type: object
+      properties:
+        uploadUrl: { type: string }
+        id: { type: string, format: uuid }
+      required: [uploadUrl, id]
+    PortraitConfirmation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+      required: [id]
+    Portrait:
+      type: object
+      properties:
+        portraitUrl: { type: string }
+      required: [portraitUrl]
     TechnicianInput:
       type: object
       additionalProperties: false
       properties:
+        portraitUrl: { type: string }
         firstName:
           type: string
           minLength: 2
@@ -1277,6 +1363,7 @@ components:
           minLength: 1
           maxLength: 280
       required:
+        - portraitUrl
         - firstName
         - trade
         - zone
@@ -1354,6 +1441,7 @@ components:
     TechnicianCreated:
       type: object
       properties:
+        portraitUrl: { type: string }
         id:
           type: integer
         firstName:
@@ -1378,6 +1466,7 @@ components:
           type: string
           format: date-time
       required:
+        - portraitUrl
         - id
         - firstName
         - trade
@@ -1392,6 +1481,7 @@ components:
     MyTechnicianProfile:
       type: object
       properties:
+        portraitUrl: { type: [string, "null"] }
         id:
           type: integer
         firstName:
@@ -1413,7 +1503,7 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, firstName, trade, zone, whatsappPhone, yearsExperience, startingPriceMxn, description, status, createdAt]
+      required: [portraitUrl,id, firstName, trade, zone, whatsappPhone, yearsExperience, startingPriceMxn, description, status, createdAt]
     MyTechnicianProfileEnvelope:
       type: object
       properties:

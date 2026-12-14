@@ -1,3 +1,4 @@
+import ProfilePhoto from "./ProfilePhoto";
 import { DemoLink, DemoNotice } from './DemoNotice';
 import { InboxLink, Messages, MessageButton } from './Messages';
 import { BookingActions } from './BookingActions';
@@ -678,6 +679,7 @@ function Directory() {
 }
 
 type FormValues = {
+  portraitUrl: string;
   firstName: string;
   trade: Trade | '';
   zone: string;
@@ -695,10 +697,11 @@ const questions = [
   { label: 'How many years of experience do you have?', hint: 'Count all your experience, not just the years you’ve worked independently.', field: 'yearsExperience' },
   { label: 'What is your starting price?', hint: 'Your minimum price for a typical visit or small job, in euros (€).', field: 'startingPriceMxn' },
   { label: 'Tell us about your work', hint: 'What do you repair? What can customers expect when they work with you? (Up to 280 characters)', field: 'description' },
+  { label: 'Add your profile photo', hint: 'Choose a clear photo of your face. Customers will see it on your profile once it’s verified.', field: 'portraitUrl' },
   { label: 'Review your profile', hint: 'Make sure everything looks right before you publish.', field: 'review' },
 ] as const;
 
-const emptyValues: FormValues = { firstName: '', trade: '', zone: '', whatsappPhone: '', yearsExperience: '', startingPriceMxn: '', description: '' };
+const emptyValues: FormValues = { portraitUrl: '', firstName: '', trade: '', zone: '', whatsappPhone: '', yearsExperience: '', startingPriceMxn: '', description: '' };
 
 function validateStep(step: number, values: FormValues): string {
   switch (step) {
@@ -714,6 +717,7 @@ function validateStep(step: number, values: FormValues): string {
     }
     case 4: return values.yearsExperience !== '' && Number.isInteger(Number(values.yearsExperience)) && Number(values.yearsExperience) >= 0 && Number(values.yearsExperience) <= 70 ? '' : 'Enter a whole number between 0 and 70 years.';
     case 5: return values.startingPriceMxn !== '' && Number.isInteger(Number(values.startingPriceMxn)) && Number(values.startingPriceMxn) >= 1 && Number(values.startingPriceMxn) <= 1000000 ? '' : 'Enter a whole price between €1 and €1,000,000.';
+    case 7: return values.portraitUrl ? '' : 'Upload a photo of your face before continuing.';
     case 6: return values.description.trim().length === 0 ? 'Briefly describe the work you do.' : values.description.trim().length > 280 ? 'Your description must be 280 characters or fewer.' : '';
     default: return '';
   }
@@ -736,16 +740,18 @@ function ResumeRequest({ id }: { id: number }) {
     <Link className="auth-back-link" href="/">View the directory</Link>
   </section></main>;
   if (auth.user?.role === 'client' && !auth.user.firstName?.trim()) return <CompleteClientProfile />;
-  if (auth.user?.role === 'technician' && !own.data?.profile) return <Registration resumeBooking />;
+  if (auth.user?.role === 'technician' && !own.data?.profile) return <Registration />;
   return <><Directory /><QuoteRequestButton technician={technician} resume /></>;
 }
 
-function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {}) {
+function Registration() {
   const auth = useAuth();
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<FormValues>(emptyValues);
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(false);
+  const [uploading,setUploading] = useState(false);
+  const [editingForm,setEditingForm] = useState(false);
   const createTechnician = useCreateTechnician();
   const updateTechnician = useUpdateMyTechnicianProfile();
   const profileQuery = useGetMyTechnicianProfile({
@@ -757,8 +763,9 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || editingForm) return;
     setValues({
+      portraitUrl: profile.portraitUrl ?? '',
       firstName: profile.firstName,
       trade: (profile.trade === 'General repairs' ? 'Repairs' : profile.trade) as Trade,
       zone: profile.zone,
@@ -767,7 +774,7 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
       startingPriceMxn: String(profile.startingPriceMxn),
       description: profile.description,
     });
-  }, [profile?.id]);
+  }, [profile, editingForm]);
 
   const update = (field: keyof FormValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -775,13 +782,14 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
   };
 
   const submit = async () => {
-    const invalidStep = [0, 1, 2, 3, 4, 5, 6].find((candidate) => validateStep(candidate, values));
+    const invalidStep = [0, 1, 2, 3, 4, 5, 6, 7].find((candidate) => validateStep(candidate, values));
     if (invalidStep !== undefined) {
       setError(validateStep(invalidStep, values));
       setStep(invalidStep);
       return;
     }
     const input: TechnicianInput = {
+      portraitUrl: values.portraitUrl,
       firstName: values.firstName.trim(),
       trade: values.trade as Trade,
       zone: values.zone.trim(),
@@ -791,15 +799,15 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
       description: values.description.trim(),
     };
     try {
-      if (editing) {
-        await updateTechnician.mutateAsync({ data: input });
-        await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey() });
-      } else {
-        await createTechnician.mutateAsync({ data: input });
-        await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey(), refetchType: resumeBooking ? 'active' : 'none' });
-      }
-      await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
+      const saved = editing ? await updateTechnician.mutateAsync({ data: input }) : await createTechnician.mutateAsync({ data: input });
+      const key=getGetMyTechnicianProfileQueryKey();
+      await queryClient.cancelQueries({queryKey:key});
+      queryClient.setQueryData(key,{profile:{...saved,whatsappPhone:`+52${input.whatsappPhone.replace(/\D/g,'')}`}});
       setFinished(true);
+      setEditingForm(false);
+      setStep(0);
+      void queryClient.invalidateQueries({queryKey:key});
+      void queryClient.invalidateQueries({queryKey:getListTechniciansQueryKey()});
     } catch (error) {
       setError(serverValidationMessage(error, 'We couldn’t save your profile. Check your connection and try again.'));
     }
@@ -807,7 +815,8 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
 
   const advance = (event?: FormEvent) => {
     event?.preventDefault();
-    if (step < 7) {
+    if (saving || uploading) return;
+    if (step < 8) {
       const validation = validateStep(step, values);
       if (validation) { setError(validation); return; }
       setError('');
@@ -816,19 +825,6 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
       void submit();
     }
   };
-
-  if (finished) return <section className="success-view">
-    <div className="success-inner">
-      <span className="success-mark"><Check size={32} strokeWidth={2.5} /></span>
-      <p className="eyebrow">You’re part of iChamba</p>
-      <h1>Thank you, {values.firstName.trim()}.</h1>
-       <p>{editing ? 'Your technician profile has been updated.' : 'Your profile is registered. Soon, someone nearby can find you for the job they need help with.'}</p>
-      <div className="success-actions">
-         <Link href={editing ? '/bookings' : '/'} data-testid="link-thank-you-directory">{editing ? 'View bookings' : 'View the directory'}</Link>
-        <Link href="/" className="secondary" data-testid="link-thank-you-home">Back to home</Link>
-      </div>
-    </div>
-  </section>;
 
   if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
   if (!auth.isAuthenticated) return (
@@ -859,6 +855,27 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
     <button type="button" className="quote-submit" onClick={() => void profileQuery.refetch()}>Try again</button>
   </section></main>;
 
+  if (!editingForm && profile) {
+    const edit=(start:number)=>{setFinished(false);setError('');setStep(start);setEditingForm(true)};
+    return <main className="signup-wrap"><section className="signup-card saved-profile" data-testid="saved-profile">
+      <p className="eyebrow">My technician profile · {profile.status}</p>
+      {finished && <p className="saved-confirmation" role="status">Your profile has been saved.</p>}
+      {profile.portraitUrl && <img className="profile-preview" src={profile.portraitUrl} alt="Your profile photo" />}
+      <h1>{profile.firstName}</h1>
+      <div className="review-box">
+        <ReviewRow label="Trade" value={displayTrade(profile.trade)} />
+        <ReviewRow label="Area" value={profile.zone} />
+        <ReviewRow label="WhatsApp" value={profile.whatsappPhone.replace(/^\+52/, '')} />
+        <ReviewRow label="Experience" value={`${profile.yearsExperience} years`} />
+        <ReviewRow label="Starting price" value={money.format(profile.startingPriceMxn)} />
+        <ReviewRow label="About your work" value={profile.description} />
+      </div>
+      <div className="photo-options"><button className="continue-button" onClick={()=>edit(0)}>Edit profile</button>
+      <button className="booking-button" onClick={()=>edit(7)}>{profile.portraitUrl?'Change photo':'Add photo'}</button></div>
+      <Link className="auth-back-link" href="/bookings">View bookings</Link>
+    </section></main>;
+  }
+
   const question = questions[step];
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -867,12 +884,12 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
   const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
     const target = event.target as HTMLElement;
     const selectingTrade = step === 1 && target instanceof HTMLButtonElement && target.type === 'button' && !values.trade;
-    if (event.key === 'Enter' && !event.shiftKey && target.tagName !== 'TEXTAREA' && !selectingTrade && step < 7) {
+    if (event.key === 'Enter' && !event.shiftKey && target.tagName !== 'TEXTAREA' && !selectingTrade && step < 8 && target.type !== 'button') {
       event.preventDefault();
       advance();
     }
   };
-  const isReview = step === 7;
+  const isReview = step === 8;
 
   return <main className="signup-wrap">
     <div className="signup-stack">
@@ -883,7 +900,7 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
       <div className="progress-track" aria-label={`Progress: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
       <form onSubmit={handleFormSubmit} onKeyDown={handleFormKeyDown} noValidate>
         <div key={step} className="question-content">
-        <p className="question-kicker">{String(step + 1).padStart(2, '0')} <span aria-hidden="true">/</span> 08</p>
+        <p className="question-kicker">{String(step + 1).padStart(2, '0')} <span aria-hidden="true">/</span> 09</p>
         <h1 className="question-title" id="registration-title">{question.label}</h1>
         <p className="question-help">{question.hint}</p>
         {step === 0 && <div><label className="sr-only" htmlFor="first-name">Your first name</label><input autoFocus id="first-name" className="answer-input" value={values.firstName} onChange={(event) => update('firstName', event.target.value)} placeholder="Enter your name…" maxLength={80} data-testid="input-first-name" /></div>}
@@ -893,7 +910,9 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
         {step === 4 && <div><label className="sr-only" htmlFor="experience">Years of experience</label><input autoFocus id="experience" className="answer-input" type="number" min="0" max="70" step="1" value={values.yearsExperience} onChange={(event) => update('yearsExperience', event.target.value)} placeholder="e.g., 8" data-testid="input-experience" /><span className="question-help">years</span></div>}
         {step === 5 && <div><label className="sr-only" htmlFor="price">Starting price in euros</label><input autoFocus id="price" className="answer-input" type="number" min="1" max="1000000" step="1" value={values.startingPriceMxn} onChange={(event) => update('startingPriceMxn', event.target.value)} placeholder="e.g., 60" data-testid="input-price" /><span className="question-help">€</span></div>}
         {step === 6 && <div><label className="sr-only" htmlFor="description">About your work</label><textarea autoFocus id="description" className="answer-input answer-textarea" value={values.description} onChange={(event) => update('description', event.target.value)} placeholder="I specialize in…" maxLength={280} data-testid="input-description" /><div className="question-help">{values.description.length} / 280 characters</div></div>}
+        {step === 7 && <ProfilePhoto busy={uploading} setBusy={setUploading} url={values.portraitUrl} onPhoto={url=>update('portraitUrl',url)} onError={setError} />}
         {isReview && <div className="review-box">
+          <img className="profile-preview compact" src={values.portraitUrl} alt="Your profile photo"/>
           <ReviewRow label="Name" value={values.firstName.trim()} />
           <ReviewRow label="Trade" value={values.trade} />
           <ReviewRow label="Area" value={values.zone.trim()} />
@@ -905,8 +924,9 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
         {error && <p className="step-error" role="alert" data-testid="text-form-error">{error}</p>}
         {(createTechnician.isError || updateTechnician.isError) && !error && <p className="step-error" role="alert">There was a problem saving your profile.</p>}
         <div className="step-actions">
-          {step > 0 && <button type="button" className="back-button" onClick={() => { setError(''); setStep((current) => current - 1); }} data-testid="button-previous"><ChevronLeft size={16} /> Back</button>}
-          <button type="submit" className="continue-button" disabled={saving} data-testid={isReview ? 'button-publish' : 'button-continue'}>
+          {editing && step===0 && <button type="button" className="back-button" onClick={()=>setEditingForm(false)}>Cancel</button>}
+          {step > 0 && <button type="button" className="back-button" disabled={saving || uploading} onClick={() => { setError(''); setStep((current) => current - 1); }} data-testid="button-previous"><ChevronLeft size={16} /> Back</button>}
+          <button type="submit" className="continue-button" disabled={saving || uploading} data-testid={isReview ? 'button-publish' : 'button-continue'}>
             {saving ? 'Saving…' : isReview ? (editing ? 'Save my profile' : 'Publish my profile') : 'Continue'} {!isReview && !saving && <ChevronRight size={16} />}
           </button>
           {!isReview && <span className="enter-hint">Press Enter ↵</span>}

@@ -142,7 +142,39 @@ export const QuoteRequestStatus = {
   Completed: 'Completed',
 } as const;
 
+export type PortraitUploadInputContentType = typeof PortraitUploadInputContentType[keyof typeof PortraitUploadInputContentType];
+
+
+export const PortraitUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface PortraitUploadInput {
+  contentType: PortraitUploadInputContentType;
+  /**
+     * @minimum 1
+     * @maximum 5242880
+     */
+  size: number;
+}
+
+export interface PortraitUpload {
+  uploadUrl: string;
+  id: string;
+}
+
+export interface PortraitConfirmation {
+  id: string;
+}
+
+export interface Portrait {
+  portraitUrl: string;
+}
+
 export interface TechnicianInput {
+  portraitUrl: string;
   /**
      * @minLength 2
      * @maxLength 80
@@ -229,6 +261,7 @@ export interface Technician {
 }
 
 export interface TechnicianCreated {
+  portraitUrl: string;
   id: number;
   firstName: string;
   trade: Trade;
@@ -243,6 +276,8 @@ export interface TechnicianCreated {
 }
 
 export interface MyTechnicianProfile {
+  /** @nullable */
+  portraitUrl: string | null;
   id: number;
   firstName: string;
   trade: Trade;

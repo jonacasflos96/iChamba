@@ -181,6 +181,7 @@ export const createTechnicianBodyDescriptionMax = 280;
 
 
 export const CreateTechnicianBody = zod.object({
+  "portraitUrl": zod.string(),
   "firstName": zod.string().min(createTechnicianBodyFirstNameMin).max(createTechnicianBodyFirstNameMax),
   "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string().min(createTechnicianBodyZoneMin).max(createTechnicianBodyZoneMax),
@@ -191,6 +192,7 @@ export const CreateTechnicianBody = zod.object({
 })
 
 export const CreateTechnicianResponse = zod.object({
+  "portraitUrl": zod.string(),
   "id": zod.int(),
   "firstName": zod.string(),
   "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
@@ -663,11 +665,44 @@ export const RateMyCompletedRequestResponse = zod.object({
 })
 
 
+export const requestPortraitUploadBodySizeMin = 1;
+export const requestPortraitUploadBodySizeMax = 5242880;
+
+
+
+export const RequestPortraitUploadBody = zod.object({
+  "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp']),
+  "size": zod.int().min(requestPortraitUploadBodySizeMin).max(requestPortraitUploadBodySizeMax)
+})
+
+export const RequestPortraitUploadResponse = zod.object({
+  "uploadUrl": zod.string(),
+  "id": zod.uuid()
+})
+
+
+export const ConfirmPortraitBody = zod.object({
+  "id": zod.uuid()
+})
+
+export const ConfirmPortraitResponse = zod.object({
+  "portraitUrl": zod.string()
+})
+
+
+export const GetPortraitParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const GetPortraitResponse = zod.unknown()
+
+
 /**
  * @summary Get the signed-in technician's profile
  */
 export const GetMyTechnicianProfileResponse = zod.object({
   "profile": zod.union([zod.object({
+  "portraitUrl": zod.string().nullable(),
   "id": zod.int(),
   "firstName": zod.string(),
   "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
@@ -708,6 +743,7 @@ export const updateMyTechnicianProfileBodyDescriptionMax = 280;
 
 
 export const UpdateMyTechnicianProfileBody = zod.object({
+  "portraitUrl": zod.string(),
   "firstName": zod.string().min(updateMyTechnicianProfileBodyFirstNameMin).max(updateMyTechnicianProfileBodyFirstNameMax),
   "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string().min(updateMyTechnicianProfileBodyZoneMin).max(updateMyTechnicianProfileBodyZoneMax),
@@ -718,6 +754,7 @@ export const UpdateMyTechnicianProfileBody = zod.object({
 })
 
 export const UpdateMyTechnicianProfileResponse = zod.object({
+  "portraitUrl": zod.string().nullable(),
   "id": zod.int(),
   "firstName": zod.string(),
   "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),

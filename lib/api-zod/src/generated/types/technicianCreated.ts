@@ -9,6 +9,7 @@ import type { TechnicianStatus } from './technicianStatus';
 import type { Trade } from './trade';
 
 export interface TechnicianCreated {
+  portraitUrl: string;
   id: number;
   firstName: string;
   trade: Trade;

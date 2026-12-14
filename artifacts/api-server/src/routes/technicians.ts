@@ -1,3 +1,5 @@
+import {requirePortrait} from "./portraits";
+import {requireRole} from "../middlewares/authMiddleware";
 import { Router, type IRouter } from "express";
 import { and, avg, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import { db, demoClientsTable, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
@@ -156,15 +158,8 @@ router.get("/technicians", async (_req, res): Promise<void> => {
   })));
 });
 
-router.post("/technicians", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Sign-in is required to create a technician profile." });
-    return;
-  }
-  if (req.user.role !== "technician") {
-    res.status(403).json({ error: "Only technician accounts can create a technician profile." });
-    return;
-  }
+router.post("/technicians", requireRole("technician"), requirePortrait, async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.sendStatus(401); return; }
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     res.status(400).json({ error: "Please check the profile details." });
@@ -240,6 +235,7 @@ router.get("/my/technician-profile", async (req, res): Promise<void> => {
   const [profile] = await db.select({
     id: techniciansTable.id,
     firstName: techniciansTable.firstName,
+    portraitUrl: techniciansTable.portraitUrl,
     trade: techniciansTable.trade,
     zone: techniciansTable.zone,
     whatsappPhone: techniciansTable.whatsappPhone,
@@ -253,18 +249,11 @@ router.get("/my/technician-profile", async (req, res): Promise<void> => {
     .orderBy(desc(techniciansTable.createdAt), desc(techniciansTable.id))
     .limit(1);
 
-  res.json(GetMyTechnicianProfileResponse.parse({ profile: profile ?? null }));
+  res.set("Cache-Control","private, no-store").json(GetMyTechnicianProfileResponse.parse({ profile: profile ?? null }));
 });
 
-router.patch("/my/technician-profile", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Sign-in is required to update your profile." });
-    return;
-  }
-  if (req.user.role !== "technician") {
-    res.status(403).json({ error: "Only technician accounts can update a technician profile." });
-    return;
-  }
+router.patch("/my/technician-profile", requireRole("technician"), requirePortrait, async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.sendStatus(401); return; }
   const body = req.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     res.status(400).json({ error: "Please check the profile details." });
@@ -314,6 +303,7 @@ router.patch("/my/technician-profile", async (req, res): Promise<void> => {
     .returning({
       id: techniciansTable.id,
       firstName: techniciansTable.firstName,
+    portraitUrl: techniciansTable.portraitUrl,
       trade: techniciansTable.trade,
       zone: techniciansTable.zone,
       whatsappPhone: techniciansTable.whatsappPhone,

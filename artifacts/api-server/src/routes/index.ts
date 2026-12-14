@@ -1,3 +1,4 @@
+import portraitsRouter from "./portraits";
 import demoInbox from "./demo-inbox";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
@@ -16,6 +17,7 @@ const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
+router.use(portraitsRouter);
 router.use(techniciansRouter);
 router.use(testimonialsRouter);
 router.use(quoteRequestsRouter);
