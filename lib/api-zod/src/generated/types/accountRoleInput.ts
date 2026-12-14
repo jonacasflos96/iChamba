@@ -9,4 +9,9 @@ import type { AccountRole } from './accountRole';
 
 export interface AccountRoleInput {
   role: AccountRole;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  firstName?: string;
 }

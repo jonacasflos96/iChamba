@@ -36,8 +36,14 @@ export const GetCurrentAuthUserResponse = zod.object({
 /**
  * @summary Choose the account's client or technician role
  */
+export const setAccountRoleBodyFirstNameMin = 1;
+export const setAccountRoleBodyFirstNameMax = 80;
+
+
+
 export const SetAccountRoleBody = zod.object({
-  "role": zod.enum(['client', 'technician'])
+  "role": zod.enum(['client', 'technician']),
+  "firstName": zod.string().min(setAccountRoleBodyFirstNameMin).max(setAccountRoleBodyFirstNameMax).optional()
 })
 
 export const SetAccountRoleResponse = zod.object({

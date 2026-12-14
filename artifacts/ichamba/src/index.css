@@ -949,3 +949,5 @@
   .why-join-grid { grid-template-columns:1fr; gap:10px; }
   .offer-page { width:calc(100% - 32px); padding:22px 0 44px; }
 }
+.booking-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px; }
+.booking-actions .quote-submit:last-child { background:#102b50; color:white; }

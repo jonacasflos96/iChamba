@@ -62,7 +62,7 @@ async function upsertUser(claims: Record<string, unknown>) {
   };
   let [user] = await db.insert(usersTable).values(userData).onConflictDoUpdate({
     target: usersTable.id,
-    set: { ...userData, updatedAt: new Date() },
+    set: { ...userData, firstName: userData.firstName ?? usersTable.firstName, updatedAt: new Date() },
   }).returning();
   if (!user) throw new Error("The account could not be saved.");
   if (user.role === null) {
@@ -227,6 +227,15 @@ router.post("/auth/role", async (req: Request, res: Response) => {
     }
   }
 
+  if (user.role === "client" && !user.firstName?.trim() && body.data.firstName !== undefined) {
+    const firstName = body.data.firstName.trim();
+    if (!firstName) {
+      res.status(400).json({ error: "Enter your first name." });
+      return;
+    }
+    [user] = await db.update(usersTable).set({ firstName })
+      .where(eq(usersTable.id, user.id)).returning();
+  }
   const sid = getSessionId(req);
   if (sid) {
     const session = await getSession(sid);

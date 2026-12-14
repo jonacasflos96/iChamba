@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
-import { db, quoteRequestsTable, techniciansTable } from "@workspace/db";
+import { db, quoteRequestsTable, techniciansTable, usersTable } from "@workspace/db";
 import {
   CreateQuoteRequestBody,
   CreateQuoteRequestParams,
@@ -15,8 +15,20 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     res.status(401).json({ error: "Sign-in is required to request a quote." });
     return;
   }
-  if (req.user.role !== "client" && req.user.role !== "technician") {
-    res.status(403).json({ error: "Choose an account type to request a quote." });
+  const [account] = await db.select({
+    role: usersTable.role,
+    firstName: usersTable.firstName,
+    profileId: techniciansTable.id,
+  }).from(usersTable)
+    .leftJoin(techniciansTable, and(
+      eq(techniciansTable.ownerId, usersTable.id),
+      eq(techniciansTable.isDemo, false),
+    ))
+    .where(eq(usersTable.id, req.user.id)).limit(1);
+  if (!account || account.role !== req.user.role ||
+      !(account.role === "client" ? account.firstName?.trim() :
+        account.role === "technician" && account.profileId != null)) {
+    res.status(403).json({ error: "Complete your profile before requesting a job." });
     return;
   }
   const params = CreateQuoteRequestParams.safeParse(req.params);

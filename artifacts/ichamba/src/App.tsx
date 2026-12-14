@@ -1,3 +1,5 @@
+import { BookingPrompt, CompleteClientProfile } from './BookingAccount';
+import { createPortal } from 'react-dom';
 import HowItWorks from "./HowItWorks";
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
@@ -32,7 +34,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { allServicesCategory, displayTrade, tradeCategories, type TradeFilter } from './trades';
 const Admin = lazy(() => import('./Admin'));
 
@@ -97,6 +99,7 @@ function Header() {
           <nav className="nav-actions" aria-label="Main navigation">
             <Link href="/" className="nav-link" onClick={() => setTradeFilter('All')} data-testid="link-directory">Find a technician</Link>
             {auth.isAuthenticated ? <>
+              {!role && <Link href="/account" className="nav-link">Finish sign up</Link>}
               {(role === 'client' || role === 'technician') && <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>}
               {role === 'technician' && <>
                 <Link href="/my-profile" className="nav-link" data-testid="link-my-profile">My profile</Link>
@@ -104,7 +107,7 @@ function Header() {
               </>}
               <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
             </> : <>
-              <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>
+              <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location === '/' ? '/account' : location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>
               <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
             </>}
           </nav>
@@ -328,9 +331,11 @@ function TechnicianProfileDialog({ technician, onClose }: { technician: Technici
   </div>;
 }
 
-function QuoteRequestButton({ technician }: { technician: Technician }) {
+function QuoteRequestButton({ technician, resume = false }: { technician: Technician; resume?: boolean }) {
   const auth = useAuth();
-  const [open, setOpen] = useState(false);
+  const [, navigate] = useLocation();
+  const [open, setOpen] = useState(resume);
+  const close = () => resume ? navigate('/', { replace: true }) : setOpen(false);
   const [success, setSuccess] = useState(false);
   const [ratingToken, setRatingToken] = useState('');
   const [error, setError] = useState('');
@@ -340,7 +345,9 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
     query: { enabled: auth.user?.role === 'technician' && !technician.isDemo, staleTime: 30_000 },
   });
   if (technician.isDemo) return <button type="button" className="quote-button demo-request-disabled" disabled data-testid={`button-request-quote-${technician.id}`}>Demo profile · sample only</button>;
-  if (auth.isLoading || (auth.user?.role === 'technician' && (!ownProfile.data || ownProfile.data.profile?.id === technician.id))) return null;
+  if (auth.isLoading || (auth.user?.role === 'technician' && (ownProfile.isLoading || ownProfile.data?.profile?.id === technician.id))) return null;
+  const ready = auth.user?.role === 'client' ? !!auth.user.firstName?.trim() :
+    auth.user?.role === 'technician' && !!ownProfile.data?.profile;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -381,14 +388,13 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
     }
   };
   return <>
-      <button type="button" className="quote-button" onClick={() => {
-        if (!auth.isAuthenticated) { auth.login('/'); return; }
+      {!resume && <button type="button" className="quote-button" onClick={() => {
         setOpen(true); setSuccess(false); setError('');
-      }} data-testid={`button-request-quote-${technician.id}`}>Request a quote <ChevronRight size={15} /></button>
-    {open && <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+      }} data-testid={`button-request-quote-${technician.id}`}>Request a quote <ChevronRight size={15} /></button>}
+    {open && (!ready ? <BookingPrompt technicianId={technician.id} close={close} /> : createPortal(<div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby={`quote-title-${technician.id}`}>
-        <button className="quote-close" type="button" aria-label="Close request form" onClick={() => setOpen(false)} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
-        {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><div className="private-link-note"><LockKeyhole size={16} /><span>This private link is for your feedback after the work is complete. Save it somewhere safe for later.</span></div><div className="rating-link-box" data-testid={`rating-link-${technician.id}`}><a href={privateRatingUrl(ratingToken)} data-testid={`link-private-rating-${technician.id}`}>{privateRatingUrl(ratingToken)}</a><button type="button" aria-label="Copy private rating link" onClick={() => void navigator.clipboard?.writeText(privateRatingUrl(ratingToken))} data-testid={`button-copy-rating-link-${technician.id}`}><Copy size={15} /> Copy</button></div><button type="button" className="quote-submit" onClick={() => setOpen(false)}>Done</button></div> :
+        <button className="quote-close" type="button" aria-label="Close request form" onClick={close} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
+        {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><div className="private-link-note"><LockKeyhole size={16} /><span>This private link is for your feedback after the work is complete. Save it somewhere safe for later.</span></div><div className="rating-link-box" data-testid={`rating-link-${technician.id}`}><a href={privateRatingUrl(ratingToken)} data-testid={`link-private-rating-${technician.id}`}>{privateRatingUrl(ratingToken)}</a><button type="button" aria-label="Copy private rating link" onClick={() => void navigator.clipboard?.writeText(privateRatingUrl(ratingToken))} data-testid={`button-copy-rating-link-${technician.id}`}><Copy size={15} /> Copy</button></div><button type="button" className="quote-submit" onClick={close}>Done</button></div> :
         <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{displayTrade(technician.trade)} · {technician.zone}</p>
           <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
             <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
@@ -402,7 +408,7 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
           </form>
         </>}
       </section>
-    </div>}
+    </div>, document.body))}
   </>;
 }
 
@@ -707,7 +713,28 @@ function validateStep(step: number, values: FormValues): string {
   }
 }
 
-function Registration() {
+function ResumeRequest({ id }: { id: number }) {
+  const auth = useAuth();
+  const [, navigate] = useLocation();
+  const directory = useListTechnicians();
+  const own = useGetMyTechnicianProfile({ query: { enabled: auth.user?.role === 'technician' } });
+  if (!auth.isLoading && !auth.isAuthenticated) return <>
+    <Directory />
+    <BookingPrompt technicianId={id} close={() => navigate('/', { replace: true })} />
+  </>;
+  if (auth.isLoading || directory.isLoading || own.isLoading) return <main className="auth-page" role="status">Loading request…</main>;
+  if (directory.isError || (auth.user?.role === 'technician' && own.isError)) return <main className="auth-page"><button className="retry-button" onClick={() => window.location.reload()}>Could not load request. Try again</button></main>;
+  const technician = directory.data?.find(person => person.id === id);
+  if (!technician || technician.isDemo || own.data?.profile?.id === id) return <main className="auth-page"><section className="auth-card">
+    <h1>{own.data?.profile?.id === id ? 'You cannot request your own services.' : 'This technician is unavailable.'}</h1>
+    <Link className="auth-back-link" href="/">View the directory</Link>
+  </section></main>;
+  if (auth.user?.role === 'client' && !auth.user.firstName?.trim()) return <CompleteClientProfile />;
+  if (auth.user?.role === 'technician' && !own.data?.profile) return <Registration resumeBooking />;
+  return <><Directory /><QuoteRequestButton technician={technician} resume /></>;
+}
+
+function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {}) {
   const auth = useAuth();
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<FormValues>(emptyValues);
@@ -763,7 +790,7 @@ function Registration() {
         await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey() });
       } else {
         await createTechnician.mutateAsync({ data: input });
-        await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey(), refetchType: "none" });
+        await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey(), refetchType: resumeBooking ? 'active' : 'none' });
       }
       await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
       setFinished(true);
@@ -1120,7 +1147,7 @@ function AccountRoleSelection({ returnTo }: { returnTo: string }) {
         throw new Error(body?.error || 'Your account type could not be saved. Please try again.');
       }
       await auth.refreshUser();
-      const target = role === 'technician'
+      const target = returnTo === '/account' ? (role === 'technician' ? '/my-profile' : '/') : role === 'technician'
         ? (['/', '/my-jobs'].includes(returnTo) ? '/my-profile' : returnTo)
         : (['/registro', '/my-profile', '/my-jobs'].includes(returnTo) ? '/' : returnTo);
       setLocation(target);
@@ -1158,7 +1185,7 @@ function Router() {
   const [location] = useLocation();
   const auth = useAuth();
   const [tradeFilter, setTradeFilter] = useState<TradeFilter>('All');
-  if (auth.isAuthenticated && auth.user?.role == null && location !== '/admin') {
+  if (auth.isAuthenticated && auth.user?.role == null && location !== '/admin' && location !== '/') {
     return <RoutedErrorBoundary><AccountRoleSelection returnTo={location} /></RoutedErrorBoundary>;
   }
   return <TradeFilterContext.Provider value={{ tradeFilter, setTradeFilter }}>
@@ -1166,8 +1193,10 @@ function Router() {
       {location !== '/admin' && location !== '/rate' && <Header />}
       <Switch>
         <Route path="/" component={Directory} />
-        <Route path="/registro" component={Registration} />
-        <Route path="/my-profile" component={Registration} />
+        <Route path="/account">{!auth.isLoading && <Redirect to="/" />}</Route>
+        <Route path="/request/:id">{params => <ResumeRequest id={Number(params.id)} />}</Route>
+        <Route path="/registro"><Registration /></Route>
+        <Route path="/my-profile"><Registration /></Route>
         <Route path="/rate" component={PrivateRating} />
         <Route path="/my-requests" component={MyRequests} />
         <Route path="/my-jobs" component={MyJobs} />

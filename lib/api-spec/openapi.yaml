@@ -573,6 +573,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "403":
+          description: A completed profile is required and self-requests are not allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /ratings:
     get:
       operationId: getRatingDetails
@@ -785,6 +791,10 @@ components:
       properties:
         role:
           $ref: "#/components/schemas/AccountRole"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
       required: [role]
     AuthUserEnvelope:
       type: object

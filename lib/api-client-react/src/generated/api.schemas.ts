@@ -34,6 +34,11 @@ export interface AuthUser {
 
 export interface AccountRoleInput {
   role: AccountRole;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  firstName?: string;
 }
 
 export interface AuthUserEnvelope {
