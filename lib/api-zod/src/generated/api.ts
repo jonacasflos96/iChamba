@@ -28,7 +28,8 @@ export const GetCurrentAuthUserResponse = zod.object({
   "firstName": zod.string().nullable(),
   "lastName": zod.string().nullable(),
   "profileImageUrl": zod.string().nullable(),
-  "role": zod.union([zod.enum(['client', 'technician']),zod.null()])
+  "role": zod.union([zod.enum(['client', 'technician']),zod.null()]),
+  "isAdmin": zod.boolean()
 }),zod.null()])
 })
 
@@ -54,25 +55,68 @@ export const SetAccountRoleResponse = zod.object({
   "firstName": zod.string().nullable(),
   "lastName": zod.string().nullable(),
   "profileImageUrl": zod.string().nullable(),
-  "role": zod.union([zod.enum(['client', 'technician']),zod.null()])
+  "role": zod.union([zod.enum(['client', 'technician']),zod.null()]),
+  "isAdmin": zod.boolean()
 }),zod.null()])
 })
 
 
 /**
- * @summary Start Replit sign-in
+ * @summary Create an account with email and password
  */
-export const BeginBrowserLoginQueryParams = zod.object({
-  "returnTo": zod.coerce.string().optional()
+export const registerWithEmailBodyEmailMax = 254;
+
+export const registerWithEmailBodyPasswordMin = 8;
+export const registerWithEmailBodyPasswordMax = 200;
+
+
+
+export const RegisterWithEmailBody = zod.object({
+  "email": zod.email().max(registerWithEmailBodyEmailMax),
+  "password": zod.string().min(registerWithEmailBodyPasswordMin).max(registerWithEmailBodyPasswordMax)
 })
 
-export const BeginBrowserLoginResponse = zod.void()
+export const RegisterWithEmailResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "username": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable(),
+  "role": zod.union([zod.enum(['client', 'technician']),zod.null()]),
+  "isAdmin": zod.boolean()
+}),zod.null()])
+})
 
 
 /**
- * @summary Complete browser sign-in
+ * @summary Sign in with email and password
  */
-export const HandleBrowserLoginCallbackResponse = zod.void()
+export const loginWithEmailBodyEmailMax = 254;
+
+export const loginWithEmailBodyPasswordMin = 8;
+export const loginWithEmailBodyPasswordMax = 200;
+
+
+
+export const LoginWithEmailBody = zod.object({
+  "email": zod.email().max(loginWithEmailBodyEmailMax),
+  "password": zod.string().min(loginWithEmailBodyPasswordMin).max(loginWithEmailBodyPasswordMax)
+})
+
+export const LoginWithEmailResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "username": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable(),
+  "role": zod.union([zod.enum(['client', 'technician']),zod.null()]),
+  "isAdmin": zod.boolean()
+}),zod.null()])
+})
 
 
 /**

@@ -20,4 +20,5 @@ export interface AuthUser {
   /** @nullable */
   profileImageUrl: string | null;
   role: AccountRole | null;
+  isAdmin: boolean;
 }

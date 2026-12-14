@@ -1,32 +1,27 @@
 import {
   GetCurrentAuthUserResponse,
+  LoginWithEmailBody,
+  RegisterWithEmailBody,
   SetAccountRoleBody,
 } from "@workspace/api-zod";
-import { db, techniciansTable, usersTable } from "@workspace/db";
+import { db, techniciansTable, usersTable, type User } from "@workspace/db";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, eq, isNull } from "drizzle-orm";
-import * as oidc from "openid-client";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import {
   clearSession,
+  cookieOptions,
   createSession,
-  getOidcConfig,
   getSessionId,
-  ISSUER_URL,
+  hashPassword,
+  isAdminEmail,
   SESSION_COOKIE,
   SESSION_TTL,
-  type SessionData,
   getSession,
   updateSession,
+  verifyPassword,
 } from "../lib/auth";
 
 const router: IRouter = Router();
-const OIDC_COOKIE_TTL = 10 * 60 * 1000;
-
-function getOrigin(req: Request) {
-  const proto = req.headers["x-forwarded-proto"] || "https";
-  const host = req.headers["x-forwarded-host"] || req.headers.host || "localhost";
-  return `${proto}://${host}`;
-}
 
 function safeReturnTo(value: unknown) {
   if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\"))
@@ -34,53 +29,26 @@ function safeReturnTo(value: unknown) {
   return value;
 }
 
-function setSecureCookie(res: Response, name: string, value: string, maxAge: number) {
-  res.cookie(name, value, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge,
-  });
-}
-
-function claimString(claims: Record<string, unknown>, key: string): string | null {
-  const value = claims[key];
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-async function upsertUser(claims: Record<string, unknown>) {
-  const subject = claimString(claims, "sub");
-  if (!subject) throw new Error("The identity provider returned no subject.");
-  const userData = {
-    id: subject,
-    username: claimString(claims, "username"),
-    email: claimString(claims, "email"),
-    firstName: claimString(claims, "first_name"),
-    lastName: claimString(claims, "last_name"),
-    profileImageUrl: claimString(claims, "profile_image_url"),
+function toAuthUser(user: User) {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    profileImageUrl: user.profileImageUrl,
+    role: user.role,
+    isAdmin: isAdminEmail(user.email),
   };
-  let [user] = await db.insert(usersTable).values(userData).onConflictDoUpdate({
-    target: usersTable.id,
-    set: { ...userData, firstName: userData.firstName ?? usersTable.firstName, updatedAt: new Date() },
-  }).returning();
-  if (!user) throw new Error("The account could not be saved.");
-  if (user.role === null) {
-    const [existingProfile] = await db.select({ id: techniciansTable.id })
-      .from(techniciansTable)
-      .where(and(
-        eq(techniciansTable.ownerId, user.id),
-        eq(techniciansTable.isDemo, false),
-      ))
-      .limit(1);
-    if (existingProfile) {
-      [user] = await db.update(usersTable)
-        .set({ role: "technician", updatedAt: new Date() })
-        .where(and(eq(usersTable.id, user.id), isNull(usersTable.role)))
-        .returning();
-    }
-  }
-  return user;
+}
+
+async function startSession(res: Response, user: User) {
+  const sid = await createSession({ user: toAuthUser(user) });
+  res.cookie(SESSION_COOKIE, sid, cookieOptions(SESSION_TTL));
+}
+
+function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
 }
 
 router.get("/auth/user", (req: Request, res: Response) => {
@@ -89,94 +57,51 @@ router.get("/auth/user", (req: Request, res: Response) => {
   }));
 });
 
-router.get("/login", async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const callbackUrl = `${getOrigin(req)}/api/callback`;
-  const state = oidc.randomState();
-  const nonce = oidc.randomNonce();
-  const codeVerifier = oidc.randomPKCECodeVerifier();
-  const codeChallenge = await oidc.calculatePKCECodeChallenge(codeVerifier);
-  const authorizationUrl = oidc.buildAuthorizationUrl(config, {
-    redirect_uri: callbackUrl,
-    scope: "openid email profile offline_access",
-    code_challenge: codeChallenge,
-    code_challenge_method: "S256",
-    state,
-    nonce,
-  });
-
-  setSecureCookie(res, "code_verifier", codeVerifier, OIDC_COOKIE_TTL);
-  setSecureCookie(res, "nonce", nonce, OIDC_COOKIE_TTL);
-  setSecureCookie(res, "state", state, OIDC_COOKIE_TTL);
-  setSecureCookie(res, "return_to", safeReturnTo(req.query.returnTo), OIDC_COOKIE_TTL);
-  res.redirect(authorizationUrl.href);
+router.post("/auth/register", async (req: Request, res: Response) => {
+  const body = RegisterWithEmailBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Enter a valid email and a password of at least 8 characters." });
+    return;
+  }
+  const email = normalizeEmail(body.data.email);
+  const [existing] = await db.select({ id: usersTable.id }).from(usersTable)
+    .where(sql`lower(${usersTable.email}) = ${email}`).limit(1);
+  if (existing) {
+    res.status(409).json({ error: "An account with this email already exists. Sign in instead." });
+    return;
+  }
+  const [user] = await db.insert(usersTable).values({
+    email,
+    passwordHash: await hashPassword(body.data.password),
+  }).returning();
+  if (!user) {
+    res.status(500).json({ error: "The account could not be created." });
+    return;
+  }
+  await startSession(res, user);
+  res.json(GetCurrentAuthUserResponse.parse({ user: toAuthUser(user) }));
 });
 
-router.get("/callback", async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const callbackUrl = `${getOrigin(req)}/api/callback`;
-  const codeVerifier = req.cookies?.code_verifier;
-  const nonce = req.cookies?.nonce;
-  const expectedState = req.cookies?.state;
-  const returnTo = safeReturnTo(req.cookies?.return_to);
-
-  const clearOidcCookies = () => {
-    for (const name of ["code_verifier", "nonce", "state", "return_to"])
-      res.clearCookie(name, { httpOnly: true, secure: true, sameSite: "lax", path: "/" });
-  };
-
-  if (!codeVerifier || !expectedState) {
-    clearOidcCookies();
-    res.redirect(returnTo);
+router.post("/auth/login", async (req: Request, res: Response) => {
+  const body = LoginWithEmailBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(401).json({ error: "Wrong email or password." });
     return;
   }
-
-  const currentUrl = new URL(`${callbackUrl}?${new URL(req.url, `http://${req.headers.host}`).searchParams}`);
-  let tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers;
-  try {
-    tokens = await oidc.authorizationCodeGrant(config, currentUrl, {
-      pkceCodeVerifier: codeVerifier,
-      expectedNonce: nonce,
-      expectedState,
-      idTokenExpected: true,
-    });
-  } catch {
-    clearOidcCookies();
-    res.redirect(returnTo);
+  const email = normalizeEmail(body.data.email);
+  const [user] = await db.select().from(usersTable)
+    .where(sql`lower(${usersTable.email}) = ${email}`).limit(1);
+  if (!user || !(await verifyPassword(body.data.password, user.passwordHash))) {
+    res.status(401).json({ error: "Wrong email or password." });
     return;
   }
+  await startSession(res, user);
+  res.json(GetCurrentAuthUserResponse.parse({ user: toAuthUser(user) }));
+});
 
-  clearOidcCookies();
-  const claims = tokens.claims();
-  if (!claims) {
-    res.redirect(returnTo);
-    return;
-  }
-
-  try {
-    const dbUser = await upsertUser(claims as unknown as Record<string, unknown>);
-    const now = Math.floor(Date.now() / 1000);
-    const user = {
-      id: dbUser.id,
-      username: dbUser.username,
-      email: dbUser.email,
-      firstName: dbUser.firstName,
-      lastName: dbUser.lastName,
-      profileImageUrl: dbUser.profileImageUrl,
-      role: dbUser.role,
-    };
-    const sessionData: SessionData = {
-      user,
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      expires_at: tokens.expiresIn() ? now + tokens.expiresIn()! : claims.exp,
-    };
-    const sid = await createSession(sessionData);
-    setSecureCookie(res, SESSION_COOKIE, sid, SESSION_TTL);
-    res.redirect(returnTo);
-  } catch {
-    res.redirect(returnTo);
-  }
+// Old links to /api/login keep working: they open the sign-in page.
+router.get("/login", (req: Request, res: Response) => {
+  res.redirect(`/login?returnTo=${encodeURIComponent(safeReturnTo(req.query.returnTo))}`);
 });
 
 router.post("/auth/role", async (req: Request, res: Response) => {
@@ -240,48 +165,17 @@ router.post("/auth/role", async (req: Request, res: Response) => {
   if (sid) {
     const session = await getSession(sid);
     if (session) {
-      session.user = {
-        ...session.user,
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        profileImageUrl: user.profileImageUrl,
-        role: user.role,
-      };
+      session.user = toAuthUser(user);
       await updateSession(sid, session);
     }
   }
 
-  res.json(GetCurrentAuthUserResponse.parse({
-    user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      profileImageUrl: user.profileImageUrl,
-      role: user.role,
-    },
-  }));
+  res.json(GetCurrentAuthUserResponse.parse({ user: toAuthUser(user) }));
 });
 
 router.get("/logout", async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const origin = getOrigin(req);
-  const returnTo = safeReturnTo(req.query.returnTo);
   await clearSession(res, getSessionId(req));
-  const replId = process.env.REPL_ID;
-  if (!replId) {
-    res.redirect(returnTo);
-    return;
-  }
-  const logoutUrl = oidc.buildEndSessionUrl(config, {
-    client_id: replId,
-    post_logout_redirect_uri: new URL(returnTo, `${origin}/`).href,
-  });
-  res.redirect(logoutUrl.href);
+  res.redirect(safeReturnTo(req.query.returnTo));
 });
 
 export default router;

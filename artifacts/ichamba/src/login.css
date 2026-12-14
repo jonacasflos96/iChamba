@@ -1,0 +1,9 @@
+.login-card .auth-brand-logo { margin-bottom: 18px; }
+.login-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 20px; border-radius: 999px; background: #f1f3f7; }
+.login-tabs button { flex: 1; border: 0; border-radius: 999px; padding: 9px 12px; background: transparent; color: #4a5670; font-size: 14px; font-weight: 600; cursor: pointer; }
+.login-tabs button.active { background: #102b50; color: #fff; }
+.login-form { display: grid; gap: 14px; }
+.login-form label { display: grid; gap: 6px; color: #102b50; font-size: 13px; font-weight: 600; }
+.login-form input { width: 100%; border: 1px solid #d8dee8; border-radius: 10px; padding: 12px 14px; font-size: 15px; background: #fff; color: #102344; }
+.login-form input:focus { outline: 2px solid #f28c28; outline-offset: 1px; border-color: transparent; }
+.login-error { margin: 0; color: #b42318; font-size: 13px; }

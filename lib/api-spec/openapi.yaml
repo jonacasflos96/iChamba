@@ -78,28 +78,60 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /login:
-    get:
-      operationId: beginBrowserLogin
+  /auth/register:
+    post:
+      operationId: registerWithEmail
       tags: [Auth]
-      summary: Start Replit sign-in
-      parameters:
-        - name: returnTo
-          in: query
-          required: false
-          schema:
-            type: string
+      summary: Create an account with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailCredentials"
       responses:
-        "302":
-          description: Redirect to the OpenID Connect provider
-  /callback:
-    get:
-      operationId: handleBrowserLoginCallback
+        "200":
+          description: Account created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+        "400":
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/login:
+    post:
+      operationId: loginWithEmail
       tags: [Auth]
-      summary: Complete browser sign-in
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailCredentials"
       responses:
-        "302":
-          description: Redirect to the validated return path
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+        "401":
+          description: Wrong email or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /logout:
     get:
       operationId: logoutBrowserSession
@@ -1264,7 +1296,22 @@ components:
           oneOf:
             - $ref: "#/components/schemas/AccountRole"
             - type: "null"
-      required: [id, username, email, firstName, lastName, profileImageUrl, role]
+        isAdmin:
+          type: boolean
+      required: [id, username, email, firstName, lastName, profileImageUrl, role, isAdmin]
+    EmailCredentials:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 200
+      required: [email, password]
     AccountRole:
       type: string
       enum: [client, technician]

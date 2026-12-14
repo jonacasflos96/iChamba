@@ -1,0 +1,19 @@
+# Render Blueprint: one free web service that serves the website and the API.
+# The database is a free Neon Postgres; paste its connection string as DATABASE_URL.
+services:
+  - type: web
+    name: ichamba
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: corepack enable pnpm && pnpm run render-build
+    startCommand: pnpm start
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false

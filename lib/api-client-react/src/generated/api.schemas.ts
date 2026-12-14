@@ -90,6 +90,17 @@ export interface AuthUser {
   /** @nullable */
   profileImageUrl: string | null;
   role: AccountRole | null;
+  isAdmin: boolean;
+}
+
+export interface EmailCredentials {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 8
+     * @maxLength 200
+     */
+  password: string;
 }
 
 export interface AccountRoleInput {
@@ -501,10 +512,6 @@ export interface RatingLinkDetails {
 export interface Error {
   error: string;
 }
-
-export type BeginBrowserLoginParams = {
-  returnTo?: string;
-};
 
 export type LogoutBrowserSessionParams = {
   returnTo?: string;

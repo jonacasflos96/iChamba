@@ -49,7 +49,7 @@ export function AuthProvider({ children, basePath = "/" }: { children: ReactNode
   }, []);
 
   const login = useCallback((returnTo?: string) => {
-    window.location.href = `/api/login?returnTo=${encodeURIComponent(resolveReturnTo(returnTo, basePath))}`;
+    window.location.href = `${basePath.replace(/\/+$/, "")}/login?returnTo=${encodeURIComponent(resolveReturnTo(returnTo, basePath))}`;
   }, [basePath]);
   const logout = useCallback((returnTo?: string) => {
     window.location.href = `/api/logout?returnTo=${encodeURIComponent(resolveReturnTo(returnTo, basePath))}`;

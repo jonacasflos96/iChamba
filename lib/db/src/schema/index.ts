@@ -26,3 +26,4 @@ export * from "./demo-seed-control";
 export * from "./testimonials";
 export * from "./conversations";
 export * from "./messages";
+export * from "./files";

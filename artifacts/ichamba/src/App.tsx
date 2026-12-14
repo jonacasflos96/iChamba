@@ -30,6 +30,7 @@ import {
 } from '@workspace/api-client-react';
 import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, RatingRecord, MyQuoteRequest, TechnicianJob } from '@workspace/api-client-react';
 import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
+import LoginPage from './LoginPage';
 import BrandLogo from '@/components/brand-logo';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -103,7 +104,7 @@ function Header() {
               {!role && <Link href="/account" className="nav-link">Finish sign up</Link>}
               {(role === 'client' || role === 'technician') && <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>}
               {role && <InboxLink />}
-              {auth.user?.username?.trim().toLowerCase() === 'jonathanfloresc' && <DemoLink />}
+              {auth.user?.isAdmin && <DemoLink />}
               {role === 'technician' && <>
                 <Link href="/my-profile" className="nav-link" data-testid="link-my-profile">My profile</Link>
                 <Link href="/bookings" className="nav-link" data-testid="link-my-jobs">Bookings</Link>
@@ -884,7 +885,7 @@ function Registration() {
   const handleFormKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
     const target = event.target as HTMLElement;
     const selectingTrade = step === 1 && target instanceof HTMLButtonElement && target.type === 'button' && !values.trade;
-    if (event.key === 'Enter' && !event.shiftKey && target.tagName !== 'TEXTAREA' && !selectingTrade && step < 8 && target.type !== 'button') {
+    if (event.key === 'Enter' && !event.shiftKey && target.tagName !== 'TEXTAREA' && !selectingTrade && step < 8 && !(target instanceof HTMLButtonElement && target.type === 'button')) {
       event.preventDefault();
       advance();
     }
@@ -1183,6 +1184,9 @@ function Router() {
   const [location] = useLocation();
   const auth = useAuth();
   const [tradeFilter, setTradeFilter] = useState<TradeFilter>('All');
+  if (location === '/login') {
+    return <RoutedErrorBoundary><LoginPage /></RoutedErrorBoundary>;
+  }
   if (auth.isAuthenticated && auth.user?.role == null && location !== '/admin' && location !== '/') {
     return <RoutedErrorBoundary><AccountRoleSelection returnTo={location} /></RoutedErrorBoundary>;
   }
@@ -1220,7 +1224,7 @@ function AdminRoute() {
     text="This area is restricted to the authorized iChamba administrator."
     returnTo="/admin"
   />;
-  if (auth.user?.username?.trim().toLocaleLowerCase('en-US') !== 'jonathanfloresc') {
+  if (!auth.user?.isAdmin) {
     return <main className="auth-page"><section className="auth-card access-denied" role="alert">
       <BrandLogo className="auth-brand-logo" />
       <div className="auth-icon"><CircleAlert size={20} /></div>
