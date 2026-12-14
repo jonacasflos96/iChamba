@@ -951,3 +951,4 @@
 }
 .booking-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px; }
 .booking-actions .quote-submit:last-child { background:#102b50; color:white; }
+.answer-input.answer-select { cursor:pointer; font-family:inherit; }

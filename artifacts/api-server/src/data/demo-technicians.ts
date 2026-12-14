@@ -14,18 +14,8 @@ type TradeSeed = {
   profiles: ProfileSeed[];
 };
 
-export const rennesNeighborhoods = [
-  "Centre",
-  "Thabor",
-  "Sainte-Thérèse",
-  "Villejean",
-  "Beaulieu",
-  "Cleunay",
-  "Bréquigny",
-  "Maurepas",
-  "Saint-Martin",
-  "Le Blosne",
-] as const;
+export { rennesNeighborhoods } from "../lib/areas";
+import { rennesNeighborhoods } from "../lib/areas";
 
 const zones = [...rennesNeighborhoods];
 

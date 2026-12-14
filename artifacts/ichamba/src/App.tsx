@@ -31,6 +31,7 @@ import {
 import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, RatingRecord, MyQuoteRequest, TechnicianJob } from '@workspace/api-client-react';
 import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
 import LoginPage from './LoginPage';
+import { AreaOptions, isServiceArea } from './areas';
 import BrandLogo from '@/components/brand-logo';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -45,18 +46,6 @@ const TradeFilterContext = createContext<{
   tradeFilter: TradeFilter;
   setTradeFilter: (trade: TradeFilter) => void;
 } | null>(null);
-const rennesNeighborhoods = [
-  'Centre',
-  'Thabor',
-  'Sainte-Thérèse',
-  'Villejean',
-  'Beaulieu',
-  'Cleunay',
-  'Bréquigny',
-  'Maurepas',
-  'Saint-Martin',
-  'Le Blosne',
-] as const;
 const money = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const dateLabel = (value: string) => {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -365,8 +354,8 @@ function QuoteRequestButton({ technician, resume = false, showMessage = false }:
       setError('Enter your first name (at least 2 characters).');
       return;
     }
-    if (input.zone.length < 3) {
-      setError('Enter your area (at least 3 characters).');
+    if (!isServiceArea(input.zone)) {
+      setError('Choose your neighborhood from the list.');
       return;
     }
     if (!input.repairDescription) {
@@ -405,7 +394,7 @@ function QuoteRequestButton({ technician, resume = false, showMessage = false }:
           <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
             {technician.isDemo && <DemoNotice />}
             <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
-            <label>Your area or neighborhood<input name="zone" required minLength={3} maxLength={120} placeholder="e.g. Thabor" data-testid={`input-quote-zone-${technician.id}`} /></label>
+            <label>Your neighborhood<select name="zone" required defaultValue="" data-testid={`input-quote-zone-${technician.id}`}><option value="" disabled>Choose a neighborhood…</option><AreaOptions /></select></label>
             <label>What needs fixing?<textarea name="repairDescription" required maxLength={280} placeholder="Share a few details so the technician can understand the job." data-testid={`input-quote-description-${technician.id}`} /></label>
             <label>Preferred date<span className="date-input-wrap"><CalendarDays size={16} /><input name="preferredDate" type="date" required data-testid={`input-quote-date-${technician.id}`} /></span></label>
             <label>Preferred time (optional)<input name="preferredTime" type="time" /></label>
@@ -604,7 +593,6 @@ function Directory() {
       return byTrade && byZone && bySearch;
     });
   }, [technicians, tradeFilter, zoneFilter, searchText]);
-  const zones = rennesNeighborhoods;
   const sorted = useMemo(() => [...filtered].sort((a, b) => {
     if (sortOrder === 'rating') return (b.averageRating ?? -1) - (a.averageRating ?? -1) || b.completedJobs - a.completedJobs;
     if (sortOrder === 'price') return a.startingPriceMxn - b.startingPriceMxn;
@@ -634,7 +622,7 @@ function Directory() {
           <input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Name, trade, or area" data-testid="input-search" />
         </label>
         <div className="filter-selects">
-          <label>Area <select value={zoneFilter} onChange={(event) => setZoneFilter(event.target.value)} data-testid="filter-zone"><option value="All">All areas</option>{zones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}</select></label>
+          <label>Area <select value={zoneFilter} onChange={(event) => setZoneFilter(event.target.value)} data-testid="filter-zone"><option value="All">All areas</option><AreaOptions /></select></label>
           <label>Sort <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} data-testid="sort-technicians"><option value="newest">Newest first</option><option value="rating">Best rating</option><option value="price">Lowest starting price</option></select></label>
         </div>
       </section>
@@ -693,7 +681,7 @@ type FormValues = {
 const questions = [
   { label: 'What’s your first name?', hint: 'Just your first name. This is how customers will know you.', field: 'firstName' },
   { label: 'What trade do you specialize in?', hint: 'Choose the service that best describes your work.', field: 'trade' },
-  { label: 'Where do you work?', hint: 'Add your neighborhood, borough, or city. Be as specific as you like.', field: 'zone' },
+  { label: 'Where do you work?', hint: 'Choose the Rennes neighborhood where you usually work.', field: 'zone' },
   { label: 'What number can customers reach you at?', hint: 'We’ll use WhatsApp so people can contact you. Your number won’t appear in the directory.', field: 'whatsappPhone' },
   { label: 'How many years of experience do you have?', hint: 'Count all your experience, not just the years you’ve worked independently.', field: 'yearsExperience' },
   { label: 'What is your starting price?', hint: 'Your minimum price for a typical visit or small job, in euros (€).', field: 'startingPriceMxn' },
@@ -708,7 +696,7 @@ function validateStep(step: number, values: FormValues): string {
   switch (step) {
     case 0: return values.firstName.trim().length < 2 ? 'Enter at least 2 characters for your name.' : values.firstName.trim().length > 80 ? 'Your name must be 80 characters or fewer.' : '';
     case 1: return values.trade ? '' : 'Choose the trade that best describes your work.';
-    case 2: return values.zone.trim().length < 3 ? 'Enter an area with at least 3 characters.' : values.zone.trim().length > 120 ? 'Your area must be 120 characters or fewer.' : '';
+    case 2: return isServiceArea(values.zone) ? '' : 'Choose your neighborhood from the list.';
     case 3: {
       const phone = values.whatsappPhone.trim();
       const isValidFormat = /^[0-9\s()-]+$/.test(phone);
@@ -906,7 +894,7 @@ function Registration() {
         <p className="question-help">{question.hint}</p>
         {step === 0 && <div><label className="sr-only" htmlFor="first-name">Your first name</label><input autoFocus id="first-name" className="answer-input" value={values.firstName} onChange={(event) => update('firstName', event.target.value)} placeholder="Enter your name…" maxLength={80} data-testid="input-first-name" /></div>}
         {step === 1 && <div className="trade-options" role="group" aria-label="Choose your trade">{tradeCategories.map(({ trade, label }, index) => <button key={trade} type="button" className={`trade-option ${values.trade === trade ? 'selected' : ''}`} onClick={() => { update('trade', trade); setError(''); }} aria-pressed={values.trade === trade} data-testid={`option-trade-${index}`}><span>{label}</span><span className="option-number">{String(index + 1).padStart(2, '0')}</span></button>)}</div>}
-        {step === 2 && <div><label className="sr-only" htmlFor="zone">Your work area</label><input autoFocus id="zone" className="answer-input" value={values.zone} onChange={(event) => update('zone', event.target.value)} placeholder="e.g., Thabor" maxLength={120} data-testid="input-zone" /></div>}
+        {step === 2 && <div><label className="sr-only" htmlFor="zone">Your work area</label><select autoFocus id="zone" className="answer-input answer-select" value={isServiceArea(values.zone) ? values.zone : ''} onChange={(event) => update('zone', event.target.value)} data-testid="input-zone"><option value="" disabled>Choose a neighborhood…</option><AreaOptions /></select></div>}
         {step === 3 && <div><label className="sr-only" htmlFor="whatsapp">WhatsApp number</label><input autoFocus id="whatsapp" className="answer-input" type="tel" inputMode="tel" value={values.whatsappPhone} onChange={(event) => update('whatsappPhone', event.target.value)} placeholder="06 12 34 56 78" maxLength={20} data-testid="input-whatsapp" /></div>}
         {step === 4 && <div><label className="sr-only" htmlFor="experience">Years of experience</label><input autoFocus id="experience" className="answer-input" type="number" min="0" max="70" step="1" value={values.yearsExperience} onChange={(event) => update('yearsExperience', event.target.value)} placeholder="e.g., 8" data-testid="input-experience" /><span className="question-help">years</span></div>}
         {step === 5 && <div><label className="sr-only" htmlFor="price">Starting price in euros</label><input autoFocus id="price" className="answer-input" type="number" min="1" max="1000000" step="1" value={values.startingPriceMxn} onChange={(event) => update('startingPriceMxn', event.target.value)} placeholder="e.g., 60" data-testid="input-price" /><span className="question-help">€</span></div>}

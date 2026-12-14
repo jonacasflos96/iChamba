@@ -1,3 +1,4 @@
+import { isServiceArea } from "../lib/areas";
 import { Router, type IRouter } from "express";
 import { requesterName } from "../lib/requester";
 import { eq } from "drizzle-orm";
@@ -44,6 +45,10 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
         ? body.repairDescription.trim()
         : body.repairDescription,
   };
+  if (!isServiceArea(normalizedBody.zone)) {
+    res.status(400).json({ error: "Choose your neighborhood from the list." });
+    return;
+  }
   const parsed = CreateQuoteRequestBody.safeParse(normalizedBody);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];

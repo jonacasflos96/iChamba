@@ -1,3 +1,4 @@
+import { isServiceArea } from "../lib/areas";
 import {requirePortrait} from "./portraits";
 import {requireRole} from "../middlewares/authMiddleware";
 import { Router, type IRouter } from "express";
@@ -177,6 +178,10 @@ router.post("/technicians", requireRole("technician"), requirePortrait, async (r
         ? body.whatsappPhone.trim().replace(/[\s()-]/g, "")
         : body.whatsappPhone,
   };
+  if (!isServiceArea(normalizedBody.zone)) {
+    res.status(400).json({ error: "Choose your neighborhood from the list." });
+    return;
+  }
   const parsed = CreateTechnicianBody.safeParse(normalizedBody);
 
   if (!parsed.success) {
@@ -269,6 +274,10 @@ router.patch("/my/technician-profile", requireRole("technician"), requirePortrai
       ? body.whatsappPhone.trim().replace(/[\s()-]/g, "")
       : body.whatsappPhone,
   };
+  if (!isServiceArea(normalizedBody.zone)) {
+    res.status(400).json({ error: "Choose your neighborhood from the list." });
+    return;
+  }
   const parsed = UpdateMyTechnicianProfileBody.safeParse(normalizedBody);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
