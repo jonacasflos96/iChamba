@@ -5,6 +5,7 @@ export interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  refreshUser: () => Promise<AuthUser | null>;
   login: (returnTo?: string) => void;
   logout: (returnTo?: string) => void;
 }
@@ -53,13 +54,21 @@ export function AuthProvider({ children, basePath = "/" }: { children: ReactNode
   const logout = useCallback((returnTo?: string) => {
     window.location.href = `/api/logout?returnTo=${encodeURIComponent(resolveReturnTo(returnTo, basePath))}`;
   }, [basePath]);
+  const refreshUser = useCallback(async () => {
+    const response = await fetch("/api/auth/user", { credentials: "include", cache: "no-store" });
+    if (!response.ok) throw new Error(`Authentication request failed: ${response.status}`);
+    const result = await response.json() as { user: AuthUser | null };
+    setUser(result.user ?? null);
+    return result.user ?? null;
+  }, []);
   const value = useMemo<AuthState>(() => ({
     user,
     isLoading,
     isAuthenticated: user !== null,
+    refreshUser,
     login,
     logout,
-  }), [user, isLoading, login, logout]);
+  }), [user, isLoading, refreshUser, login, logout]);
 
   return createElement(AuthContext.Provider, { value }, children);
 }

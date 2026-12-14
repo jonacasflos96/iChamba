@@ -13,4 +13,5 @@ export type MyQuoteRequest = QuoteRequest & ({
   technicianTrade: Trade;
   /** @nullable */
   technicianWhatsappPhone: string | null;
+  hasRating: boolean;
 });

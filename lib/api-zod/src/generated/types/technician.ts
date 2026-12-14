@@ -18,6 +18,14 @@ export interface Technician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  /** @nullable */
+  portraitUrl: string | null;
+  serviceTags: string[];
+  /** @nullable */
+  availability: string | null;
+  /** @nullable */
+  responseTime: string | null;
+  isDemo: boolean;
   /**
      * @minimum 1
      * @maximum 5

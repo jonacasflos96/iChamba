@@ -66,7 +66,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     return;
   }
 
-  req.user = refreshed.user;
+  req.user = { ...refreshed.user, role: refreshed.user.role ?? null };
   next();
 }
 
@@ -89,3 +89,17 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
   }
   next();
 };
+
+export function requireRole(role: "client" | "technician"): RequestHandler {
+  return async (req, res, next) => {
+    if (!req.isAuthenticated()) {
+      res.status(401).json({ error: "Sign-in is required." });
+      return;
+    }
+    if (req.user.role !== role) {
+      res.status(403).json({ error: `A ${role} account is required.` });
+      return;
+    }
+    next();
+  };
+}

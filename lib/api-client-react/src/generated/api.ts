@@ -25,16 +25,20 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountRoleInput,
   AdminQuoteRequest,
   AdminSummary,
   AdminTechnician,
   AuthUserEnvelope,
   BeginBrowserLoginParams,
+  DemoDataDeleteResult,
   Error,
   GetRatingDetailsParams,
   HealthStatus,
   LogoutBrowserSessionParams,
   MyQuoteRequest,
+  MyTechnicianProfile,
+  MyTechnicianProfileEnvelope,
   QuoteRequestCreated,
   QuoteRequestInput,
   QuoteRequestStatusUpdate,
@@ -45,6 +49,8 @@ import type {
   Technician,
   TechnicianCreated,
   TechnicianInput,
+  TechnicianJob,
+  TechnicianJobStatusUpdate,
   TechnicianStatusUpdate
 } from './api.schemas';
 
@@ -309,6 +315,78 @@ export function useGetCurrentAuthUser<TData = Awaited<ReturnType<typeof getCurre
 
 
 
+
+export const getSetAccountRoleUrl = () => {
+
+
+
+
+  return `/api/auth/role`
+}
+
+/**
+ * @summary Choose the account's client or technician role
+ */
+export const setAccountRole = async (accountRoleInput: AccountRoleInput, options?: Parameters<typeof customFetch>[1]): Promise<AuthUserEnvelope> => {
+
+  return customFetch<AuthUserEnvelope>(getSetAccountRoleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(accountRoleInput)
+  }
+);}
+
+
+
+
+
+export const getSetAccountRoleMutationKey = () => ['setAccountRole'] as const;
+
+export const getSetAccountRoleMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAccountRole>>, TError,SetAccountRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAccountRole>>, TError,SetAccountRoleMutationVariables, TContext> => {
+
+const mutationKey = getSetAccountRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAccountRole>>, SetAccountRoleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAccountRole(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAccountRoleMutationResult = NonNullable<Awaited<ReturnType<typeof setAccountRole>>>
+    export type SetAccountRoleMutationBody = BodyType<AccountRoleInput>
+    export type SetAccountRoleMutationError = ErrorType<Error>
+    export type SetAccountRoleMutationVariables = {data: BodyType<AccountRoleInput>}
+
+    /** @summary Choose the account's client or technician role */
+export const useSetAccountRole = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAccountRole>>, TError,SetAccountRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAccountRole>>,
+        TError,
+        SetAccountRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAccountRoleMutationOptions(options), queryClient);
+    }
 
 export const getBeginBrowserLoginUrl = (params?: BeginBrowserLoginParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -800,6 +878,107 @@ export const useCreateTechnician = <TError = ErrorType<Error>,
       return useMutation(getCreateTechnicianMutationOptions(options), queryClient);
     }
 
+export const getGetPublicObjectUrl = (filePath: string,) => {
+
+
+
+
+  return `/api/storage/public-objects/${filePath}`
+}
+
+/**
+ * @summary Serve a public image from app storage
+ */
+export const getPublicObject = async (filePath: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetPublicObjectUrl(filePath),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicObjectQueryKey = (filePath: string,) => {
+    return [
+    `/api/storage/public-objects/${filePath}`
+    ] as const;
+    }
+
+
+export const getGetPublicObjectQueryOptions = <TData = Awaited<ReturnType<typeof getPublicObject>>, TError = ErrorType<Error>>(filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicObjectQueryKey(filePath);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicObject>>> = ({ signal }) => getPublicObject(filePath, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: filePath !== null && filePath !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicObject>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicObjectQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicObject>>>
+export type GetPublicObjectQueryError = ErrorType<Error>
+
+
+/** @summary Serve a public image from app storage */
+export function useGetPublicObject<TData = Awaited<ReturnType<typeof getPublicObject>>, TError = ErrorType<Error>>(
+ filePath: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicObject>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicObject>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Serve a public image from app storage */
+export function useGetPublicObject<TData = Awaited<ReturnType<typeof getPublicObject>>, TError = ErrorType<Error>>(
+ filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicObject>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicObject>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Serve a public image from app storage */
+export function useGetPublicObject<TData = Awaited<ReturnType<typeof getPublicObject>>, TError = ErrorType<Error>>(
+ filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Serve a public image from app storage */
+export function useGetPublicObject<TData = Awaited<ReturnType<typeof getPublicObject>>, TError = ErrorType<Error>>(
+ filePath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicObjectQueryOptions(filePath,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListAdminTechniciansUrl = () => {
 
 
@@ -1002,6 +1181,78 @@ export function useGetAdminSummary<TData = Awaited<ReturnType<typeof getAdminSum
 
 
 
+export const getDeleteDemoDataUrl = () => {
+
+
+
+
+  return `/api/admin/demo-data`
+}
+
+/**
+ * @summary Remove all seeded demo records
+ */
+export const deleteDemoData = async ( options?: Parameters<typeof customFetch>[1]): Promise<DemoDataDeleteResult> => {
+
+  return customFetch<DemoDataDeleteResult>(getDeleteDemoDataUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDemoDataMutationKey = () => ['deleteDemoData'] as const;
+
+export const getDeleteDemoDataMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDemoData>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDemoData>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteDemoDataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDemoData>>, void> = () => {
+
+
+          return  deleteDemoData(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDemoDataMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDemoData>>>
+
+    export type DeleteDemoDataMutationError = ErrorType<Error>
+
+
+    /** @summary Remove all seeded demo records */
+export const useDeleteDemoData = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDemoData>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDemoData>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteDemoDataMutationOptions(options), queryClient);
+    }
+
 export const getUpdateTechnicianStatusUrl = (id: number,) => {
 
 
@@ -1175,6 +1426,426 @@ export function useListMyQuoteRequests<TData = Awaited<ReturnType<typeof listMyQ
 
 
 
+
+export const getRateMyCompletedRequestUrl = (id: number,) => {
+
+
+
+
+  return `/api/my/quote-requests/${id}/rating`
+}
+
+/**
+ * @summary Rate a completed request owned by the signed-in client
+ */
+export const rateMyCompletedRequest = async (id: number,
+    ratingInput: RatingInput, options?: Parameters<typeof customFetch>[1]): Promise<RatingRecord> => {
+
+  return customFetch<RatingRecord>(getRateMyCompletedRequestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ratingInput)
+  }
+);}
+
+
+
+
+
+export const getRateMyCompletedRequestMutationKey = () => ['rateMyCompletedRequest'] as const;
+
+export const getRateMyCompletedRequestMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateMyCompletedRequest>>, TError,RateMyCompletedRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rateMyCompletedRequest>>, TError,RateMyCompletedRequestMutationVariables, TContext> => {
+
+const mutationKey = getRateMyCompletedRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rateMyCompletedRequest>>, RateMyCompletedRequestMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rateMyCompletedRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RateMyCompletedRequestMutationResult = NonNullable<Awaited<ReturnType<typeof rateMyCompletedRequest>>>
+    export type RateMyCompletedRequestMutationBody = BodyType<RatingInput>
+    export type RateMyCompletedRequestMutationError = ErrorType<Error>
+    export type RateMyCompletedRequestMutationVariables = {id: number;data: BodyType<RatingInput>}
+
+    /** @summary Rate a completed request owned by the signed-in client */
+export const useRateMyCompletedRequest = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rateMyCompletedRequest>>, TError,RateMyCompletedRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rateMyCompletedRequest>>,
+        TError,
+        RateMyCompletedRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRateMyCompletedRequestMutationOptions(options), queryClient);
+    }
+
+export const getGetMyTechnicianProfileUrl = () => {
+
+
+
+
+  return `/api/my/technician-profile`
+}
+
+/**
+ * @summary Get the signed-in technician's profile
+ */
+export const getMyTechnicianProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyTechnicianProfileEnvelope> => {
+
+  return customFetch<MyTechnicianProfileEnvelope>(getGetMyTechnicianProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyTechnicianProfileQueryKey = () => {
+    return [
+    `/api/my/technician-profile`
+    ] as const;
+    }
+
+
+export const getGetMyTechnicianProfileQueryOptions = <TData = Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError = ErrorType<Error>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyTechnicianProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyTechnicianProfile>>> = ({ signal }) => getMyTechnicianProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyTechnicianProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getMyTechnicianProfile>>>
+export type GetMyTechnicianProfileQueryError = ErrorType<Error>
+
+
+/** @summary Get the signed-in technician's profile */
+export function useGetMyTechnicianProfile<TData = Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError = ErrorType<Error>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyTechnicianProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getMyTechnicianProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the signed-in technician's profile */
+export function useGetMyTechnicianProfile<TData = Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError = ErrorType<Error>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyTechnicianProfile>>,
+          TError,
+          Awaited<ReturnType<typeof getMyTechnicianProfile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the signed-in technician's profile */
+export function useGetMyTechnicianProfile<TData = Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError = ErrorType<Error>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the signed-in technician's profile */
+export function useGetMyTechnicianProfile<TData = Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError = ErrorType<Error>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyTechnicianProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyTechnicianProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMyTechnicianProfileUrl = () => {
+
+
+
+
+  return `/api/my/technician-profile`
+}
+
+/**
+ * @summary Update the signed-in technician's profile
+ */
+export const updateMyTechnicianProfile = async (technicianInput: TechnicianInput, options?: Parameters<typeof customFetch>[1]): Promise<MyTechnicianProfile> => {
+
+  return customFetch<MyTechnicianProfile>(getUpdateMyTechnicianProfileUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(technicianInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyTechnicianProfileMutationKey = () => ['updateMyTechnicianProfile'] as const;
+
+export const getUpdateMyTechnicianProfileMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyTechnicianProfile>>, TError,UpdateMyTechnicianProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyTechnicianProfile>>, TError,UpdateMyTechnicianProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyTechnicianProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyTechnicianProfile>>, UpdateMyTechnicianProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyTechnicianProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyTechnicianProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyTechnicianProfile>>>
+    export type UpdateMyTechnicianProfileMutationBody = BodyType<TechnicianInput>
+    export type UpdateMyTechnicianProfileMutationError = ErrorType<Error>
+    export type UpdateMyTechnicianProfileMutationVariables = {data: BodyType<TechnicianInput>}
+
+    /** @summary Update the signed-in technician's profile */
+export const useUpdateMyTechnicianProfile = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyTechnicianProfile>>, TError,UpdateMyTechnicianProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyTechnicianProfile>>,
+        TError,
+        UpdateMyTechnicianProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyTechnicianProfileMutationOptions(options), queryClient);
+    }
+
+export const getListMyJobsUrl = () => {
+
+
+
+
+  return `/api/my/jobs`
+}
+
+/**
+ * @summary List quote requests sent to the signed-in technician
+ */
+export const listMyJobs = async ( options?: Parameters<typeof customFetch>[1]): Promise<TechnicianJob[]> => {
+
+  return customFetch<TechnicianJob[]>(getListMyJobsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyJobsQueryKey = () => {
+    return [
+    `/api/my/jobs`
+    ] as const;
+    }
+
+
+export const getListMyJobsQueryOptions = <TData = Awaited<ReturnType<typeof listMyJobs>>, TError = ErrorType<Error>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyJobs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyJobsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyJobs>>> = ({ signal }) => listMyJobs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyJobs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyJobsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyJobs>>>
+export type ListMyJobsQueryError = ErrorType<Error>
+
+
+/** @summary List quote requests sent to the signed-in technician */
+export function useListMyJobs<TData = Awaited<ReturnType<typeof listMyJobs>>, TError = ErrorType<Error>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyJobs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyJobs>>,
+          TError,
+          Awaited<ReturnType<typeof listMyJobs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quote requests sent to the signed-in technician */
+export function useListMyJobs<TData = Awaited<ReturnType<typeof listMyJobs>>, TError = ErrorType<Error>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyJobs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyJobs>>,
+          TError,
+          Awaited<ReturnType<typeof listMyJobs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quote requests sent to the signed-in technician */
+export function useListMyJobs<TData = Awaited<ReturnType<typeof listMyJobs>>, TError = ErrorType<Error>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyJobs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quote requests sent to the signed-in technician */
+export function useListMyJobs<TData = Awaited<ReturnType<typeof listMyJobs>>, TError = ErrorType<Error>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyJobs>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyJobsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMyJobStatusUrl = (id: number,) => {
+
+
+
+
+  return `/api/my/jobs/${id}/status`
+}
+
+/**
+ * @summary Update a request sent to the signed-in technician
+ */
+export const updateMyJobStatus = async (id: number,
+    technicianJobStatusUpdate: TechnicianJobStatusUpdate, options?: Parameters<typeof customFetch>[1]): Promise<TechnicianJob> => {
+
+  return customFetch<TechnicianJob>(getUpdateMyJobStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(technicianJobStatusUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyJobStatusMutationKey = () => ['updateMyJobStatus'] as const;
+
+export const getUpdateMyJobStatusMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyJobStatus>>, TError,UpdateMyJobStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyJobStatus>>, TError,UpdateMyJobStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyJobStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyJobStatus>>, UpdateMyJobStatusMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMyJobStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyJobStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyJobStatus>>>
+    export type UpdateMyJobStatusMutationBody = BodyType<TechnicianJobStatusUpdate>
+    export type UpdateMyJobStatusMutationError = ErrorType<Error>
+    export type UpdateMyJobStatusMutationVariables = {id: number;data: BodyType<TechnicianJobStatusUpdate>}
+
+    /** @summary Update a request sent to the signed-in technician */
+export const useUpdateMyJobStatus = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyJobStatus>>, TError,UpdateMyJobStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyJobStatus>>,
+        TError,
+        UpdateMyJobStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyJobStatusMutationOptions(options), queryClient);
+    }
 
 export const getCreateQuoteRequestUrl = (id: number,) => {
 

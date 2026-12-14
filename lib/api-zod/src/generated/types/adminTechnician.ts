@@ -18,5 +18,14 @@ export interface AdminTechnician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  /** @nullable */
+  portraitUrl: string | null;
+  serviceTags: string[];
+  /** @nullable */
+  availability: string | null;
+  /** @nullable */
+  responseTime: string | null;
+  isDemo: boolean;
+  demoCompletedJobs: number;
   createdAt: Date;
 }

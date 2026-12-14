@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accountRole';
+export * from './accountRoleInput';
 export * from './adminQuoteRequest';
 export * from './adminRequestStatusCount';
 export * from './adminSummary';
@@ -15,11 +17,14 @@ export * from './adminTradeCount';
 export * from './authUser';
 export * from './authUserEnvelope';
 export * from './beginBrowserLoginParams';
+export * from './demoDataDeleteResult';
 export * from './error';
 export * from './getRatingDetailsParams';
 export * from './healthStatus';
 export * from './logoutBrowserSessionParams';
 export * from './myQuoteRequest';
+export * from './myTechnicianProfile';
+export * from './myTechnicianProfileEnvelope';
 export * from './quoteRequest';
 export * from './quoteRequestCreated';
 export * from './quoteRequestInput';
@@ -32,6 +37,9 @@ export * from './submitRatingParams';
 export * from './technician';
 export * from './technicianCreated';
 export * from './technicianInput';
+export * from './technicianJob';
+export * from './technicianJobStatusUpdate';
+export * from './technicianJobStatusUpdateStatus';
 export * from './technicianStatus';
 export * from './technicianStatusUpdate';
 export * from './trade';

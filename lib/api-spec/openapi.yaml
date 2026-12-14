@@ -42,6 +42,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuthUserEnvelope"
+  /auth/role:
+    post:
+      operationId: setAccountRole
+      tags: [Auth]
+      summary: Choose the account's client or technician role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountRoleInput"
+      responses:
+        "200":
+          description: Account role saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+        "400":
+          description: Invalid account role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Account role is already selected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /login:
     get:
       operationId: beginBrowserLogin
@@ -288,6 +324,199 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /my/quote-requests/{id}/rating:
+    post:
+      operationId: rateMyCompletedRequest
+      tags: [ratings]
+      summary: Rate a completed request owned by the signed-in client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingInput"
+      responses:
+        "201":
+          description: Rating saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatingRecord"
+        "400":
+          description: Invalid rating
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: This request belongs to another account or technician
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Request is not completed or already rated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /my/technician-profile:
+    get:
+      operationId: getMyTechnicianProfile
+      tags: [technicians]
+      summary: Get the signed-in technician's profile
+      responses:
+        "200":
+          description: The profile, or null if one has not been created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTechnicianProfileEnvelope"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Technician accounts only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateMyTechnicianProfile
+      tags: [technicians]
+      summary: Update the signed-in technician's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnicianInput"
+      responses:
+        "200":
+          description: Updated technician profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTechnicianProfile"
+        "400":
+          description: Invalid profile data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Technician accounts only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /my/jobs:
+    get:
+      operationId: listMyJobs
+      tags: [quote requests]
+      summary: List quote requests sent to the signed-in technician
+      responses:
+        "200":
+          description: Technician's incoming requests, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TechnicianJob"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Technician accounts only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /my/jobs/{id}/status:
+    patch:
+      operationId: updateMyJobStatus
+      tags: [quote requests]
+      summary: Update a request sent to the signed-in technician
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnicianJobStatusUpdate"
+      responses:
+        "200":
+          description: Updated quote request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicianJob"
+        "400":
+          description: Invalid request status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Technician accounts only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /technicians/{id}/quote-requests:
     post:
       operationId: createQuoteRequest
@@ -528,7 +757,21 @@ components:
           type: [string, "null"]
         profileImageUrl:
           type: [string, "null"]
-      required: [id, username, email, firstName, lastName, profileImageUrl]
+        role:
+          oneOf:
+            - $ref: "#/components/schemas/AccountRole"
+            - type: "null"
+      required: [id, username, email, firstName, lastName, profileImageUrl, role]
+    AccountRole:
+      type: string
+      enum: [client, technician]
+    AccountRoleInput:
+      type: object
+      additionalProperties: false
+      properties:
+        role:
+          $ref: "#/components/schemas/AccountRole"
+      required: [role]
     AuthUserEnvelope:
       type: object
       properties:
@@ -696,6 +939,39 @@ components:
         - status
         - isDemo
         - createdAt
+    MyTechnicianProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        trade:
+          $ref: "#/components/schemas/Trade"
+        zone:
+          type: string
+        whatsappPhone:
+          type: string
+        yearsExperience:
+          type: integer
+        startingPriceMxn:
+          type: integer
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/TechnicianStatus"
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, firstName, trade, zone, whatsappPhone, yearsExperience, startingPriceMxn, description, status, createdAt]
+    MyTechnicianProfileEnvelope:
+      type: object
+      properties:
+        profile:
+          oneOf:
+            - $ref: "#/components/schemas/MyTechnicianProfile"
+            - type: "null"
+      required: [profile]
     AdminTechnician:
       type: object
       properties:
@@ -885,7 +1161,25 @@ components:
               $ref: "#/components/schemas/Trade"
             technicianWhatsappPhone:
               type: [string, "null"]
-          required: [technicianFirstName, technicianTrade, technicianWhatsappPhone]
+            hasRating:
+              type: boolean
+          required: [technicianFirstName, technicianTrade, technicianWhatsappPhone, hasRating]
+    TechnicianJob:
+      allOf:
+        - $ref: "#/components/schemas/QuoteRequest"
+        - type: object
+          properties:
+            clientFirstName:
+              type: string
+          required: [clientFirstName]
+    TechnicianJobStatusUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [Quoted, Accepted, Completed]
+      required: [status]
     QuoteRequestCreated:
       allOf:
         - $ref: "#/components/schemas/QuoteRequest"

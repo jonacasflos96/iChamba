@@ -15,5 +15,6 @@ export interface QuoteRequest {
   repairDescription: string;
   preferredDate: Date;
   status: QuoteRequestStatus;
+  isDemo: boolean;
   createdAt: Date;
 }

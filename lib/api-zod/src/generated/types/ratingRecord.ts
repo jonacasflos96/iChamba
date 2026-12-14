@@ -14,5 +14,6 @@ export interface RatingRecord {
   stars: number;
   /** @maxLength 200 */
   comment: string;
+  isDemo: boolean;
   createdAt: Date;
 }

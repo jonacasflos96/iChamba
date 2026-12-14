@@ -1,8 +1,10 @@
 import {
   GetCurrentAuthUserResponse,
+  SetAccountRoleBody,
 } from "@workspace/api-zod";
-import { db, usersTable } from "@workspace/db";
+import { db, techniciansTable, usersTable } from "@workspace/db";
 import { Router, type IRouter, type Request, type Response } from "express";
+import { and, eq, isNull } from "drizzle-orm";
 import * as oidc from "openid-client";
 import {
   clearSession,
@@ -13,6 +15,8 @@ import {
   SESSION_COOKIE,
   SESSION_TTL,
   type SessionData,
+  getSession,
+  updateSession,
 } from "../lib/auth";
 
 const router: IRouter = Router();
@@ -56,10 +60,26 @@ async function upsertUser(claims: Record<string, unknown>) {
     lastName: claimString(claims, "last_name"),
     profileImageUrl: claimString(claims, "profile_image_url"),
   };
-  const [user] = await db.insert(usersTable).values(userData).onConflictDoUpdate({
+  let [user] = await db.insert(usersTable).values(userData).onConflictDoUpdate({
     target: usersTable.id,
     set: { ...userData, updatedAt: new Date() },
   }).returning();
+  if (!user) throw new Error("The account could not be saved.");
+  if (user.role === null) {
+    const [existingProfile] = await db.select({ id: techniciansTable.id })
+      .from(techniciansTable)
+      .where(and(
+        eq(techniciansTable.ownerId, user.id),
+        eq(techniciansTable.isDemo, false),
+      ))
+      .limit(1);
+    if (existingProfile) {
+      [user] = await db.update(usersTable)
+        .set({ role: "technician", updatedAt: new Date() })
+        .where(and(eq(usersTable.id, user.id), isNull(usersTable.role)))
+        .returning();
+    }
+  }
   return user;
 }
 
@@ -143,6 +163,7 @@ router.get("/callback", async (req: Request, res: Response) => {
       firstName: dbUser.firstName,
       lastName: dbUser.lastName,
       profileImageUrl: dbUser.profileImageUrl,
+      role: dbUser.role,
     };
     const sessionData: SessionData = {
       user,
@@ -156,6 +177,85 @@ router.get("/callback", async (req: Request, res: Response) => {
   } catch {
     res.redirect(returnTo);
   }
+});
+
+router.post("/auth/role", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to choose an account type." });
+    return;
+  }
+
+  const body = SetAccountRoleBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Choose whether you need a technician or offer services." });
+    return;
+  }
+
+  let [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user.id)).limit(1);
+  if (!user) {
+    res.status(404).json({ error: "Your account could not be found." });
+    return;
+  }
+  if (user.role && user.role !== body.data.role) {
+    res.status(409).json({ error: "Your account type has already been selected." });
+    return;
+  }
+  if (!user.role && body.data.role === "client") {
+    const [existingProfile] = await db.select({ id: techniciansTable.id })
+      .from(techniciansTable)
+      .where(and(
+        eq(techniciansTable.ownerId, user.id),
+        eq(techniciansTable.isDemo, false),
+      ))
+      .limit(1);
+    if (existingProfile) {
+      res.status(409).json({ error: "This account already owns a technician profile. Choose the technician account type." });
+      return;
+    }
+  }
+  if (!user.role) {
+    [user] = await db.update(usersTable)
+      .set({ role: body.data.role, updatedAt: new Date() })
+      .where(and(eq(usersTable.id, req.user.id), isNull(usersTable.role)))
+      .returning();
+    if (!user) {
+      [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.user.id)).limit(1);
+    }
+    if (!user || user.role !== body.data.role) {
+      res.status(409).json({ error: "Your account type was selected in another session." });
+      return;
+    }
+  }
+
+  const sid = getSessionId(req);
+  if (sid) {
+    const session = await getSession(sid);
+    if (session) {
+      session.user = {
+        ...session.user,
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        profileImageUrl: user.profileImageUrl,
+        role: user.role,
+      };
+      await updateSession(sid, session);
+    }
+  }
+
+  res.json(GetCurrentAuthUserResponse.parse({
+    user: {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      profileImageUrl: user.profileImageUrl,
+      role: user.role,
+    },
+  }));
 });
 
 router.get("/logout", async (req: Request, res: Response) => {

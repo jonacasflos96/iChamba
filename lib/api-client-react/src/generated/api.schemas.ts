@@ -9,6 +9,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export type AccountRole = typeof AccountRole[keyof typeof AccountRole];
+
+
+export const AccountRole = {
+  client: 'client',
+  technician: 'technician',
+} as const;
+
 export interface AuthUser {
   id: string;
   /** @nullable */
@@ -21,6 +29,11 @@ export interface AuthUser {
   lastName: string | null;
   /** @nullable */
   profileImageUrl: string | null;
+  role: AccountRole | null;
+}
+
+export interface AccountRoleInput {
+  role: AccountRole;
 }
 
 export interface AuthUserEnvelope {
@@ -106,6 +119,7 @@ export interface RatingRecord {
   stars: number;
   /** @maxLength 200 */
   comment: string;
+  isDemo: boolean;
   createdAt: string;
 }
 
@@ -118,6 +132,14 @@ export interface Technician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  /** @nullable */
+  portraitUrl: string | null;
+  serviceTags: string[];
+  /** @nullable */
+  availability: string | null;
+  /** @nullable */
+  responseTime: string | null;
+  isDemo: boolean;
   /**
      * @minimum 1
      * @maximum 5
@@ -140,7 +162,25 @@ export interface TechnicianCreated {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  isDemo: boolean;
   createdAt: string;
+}
+
+export interface MyTechnicianProfile {
+  id: number;
+  firstName: string;
+  trade: Trade;
+  zone: string;
+  whatsappPhone: string;
+  yearsExperience: number;
+  startingPriceMxn: number;
+  description: string;
+  status: TechnicianStatus;
+  createdAt: string;
+}
+
+export interface MyTechnicianProfileEnvelope {
+  profile: MyTechnicianProfile | null;
 }
 
 export interface AdminTechnician {
@@ -153,7 +193,27 @@ export interface AdminTechnician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  /** @nullable */
+  portraitUrl: string | null;
+  serviceTags: string[];
+  /** @nullable */
+  availability: string | null;
+  /** @nullable */
+  responseTime: string | null;
+  isDemo: boolean;
+  demoCompletedJobs: number;
   createdAt: string;
+}
+
+export interface DemoDataDeleteResult {
+  /** @minimum 0 */
+  techniciansDeleted: number;
+  /** @minimum 0 */
+  requestsDeleted: number;
+  /** @minimum 0 */
+  ratingsDeleted: number;
+  /** @minimum 0 */
+  clientsDeleted: number;
 }
 
 export interface AdminTechnicianStatusCount {
@@ -217,6 +277,7 @@ export interface QuoteRequest {
   repairDescription: string;
   preferredDate: string;
   status: QuoteRequestStatus;
+  isDemo: boolean;
   createdAt: string;
 }
 
@@ -225,7 +286,25 @@ export type MyQuoteRequest = QuoteRequest & ({
   technicianTrade: Trade;
   /** @nullable */
   technicianWhatsappPhone: string | null;
+  hasRating: boolean;
 });
+
+export type TechnicianJob = QuoteRequest & {
+  clientFirstName: string;
+};
+
+export type TechnicianJobStatusUpdateStatus = typeof TechnicianJobStatusUpdateStatus[keyof typeof TechnicianJobStatusUpdateStatus];
+
+
+export const TechnicianJobStatusUpdateStatus = {
+  Quoted: 'Quoted',
+  Accepted: 'Accepted',
+  Completed: 'Completed',
+} as const;
+
+export interface TechnicianJobStatusUpdate {
+  status: TechnicianJobStatusUpdateStatus;
+}
 
 export type QuoteRequestCreated = QuoteRequest & {
   /**

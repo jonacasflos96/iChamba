@@ -21,6 +21,10 @@ router.get("/ratings", async (req, res): Promise<void> => {
     res.status(401).json({ error: "Sign-in is required to access this rating." });
     return;
   }
+  if (req.user.role !== "client") {
+    res.status(403).json({ error: "Only client accounts can view a rating." });
+    return;
+  }
   const query = GetRatingDetailsQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: "This private rating link is invalid." });
@@ -33,6 +37,7 @@ router.get("/ratings", async (req, res): Promise<void> => {
       clientId: quoteRequestsTable.clientId,
       technicianFirstName: techniciansTable.firstName,
       technicianTrade: techniciansTable.trade,
+      technicianOwnerId: techniciansTable.ownerId,
       preferredDate: quoteRequestsTable.preferredDate,
       stars: ratingsTable.stars,
       comment: ratingsTable.comment,
@@ -52,6 +57,10 @@ router.get("/ratings", async (req, res): Promise<void> => {
     res.status(403).json({ error: "This private rating belongs to a different account." });
     return;
   }
+  if (row.technicianOwnerId === req.user.id) {
+    res.status(403).json({ error: "Technicians cannot rate their own work." });
+    return;
+  }
 
   res.json(GetRatingDetailsResponse.parse({
     requestStatus: row.requestStatus,
@@ -59,7 +68,7 @@ router.get("/ratings", async (req, res): Promise<void> => {
     technicianTrade: row.technicianTrade,
     preferredDate: row.preferredDate,
     rating: row.ratingCreatedAt
-      ? { stars: row.stars, comment: row.comment, createdAt: row.ratingCreatedAt }
+      ? { stars: row.stars, comment: row.comment, isDemo: false, createdAt: row.ratingCreatedAt }
       : null,
   }));
 });
@@ -67,6 +76,10 @@ router.get("/ratings", async (req, res): Promise<void> => {
 router.post("/ratings", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Sign-in is required to submit a rating." });
+    return;
+  }
+  if (req.user.role !== "client") {
+    res.status(403).json({ error: "Only client accounts can submit a rating." });
     return;
   }
   const query = SubmitRatingQueryParams.safeParse(req.query);
@@ -97,8 +110,10 @@ router.post("/ratings", async (req, res): Promise<void> => {
       technicianId: quoteRequestsTable.technicianId,
       status: quoteRequestsTable.status,
       clientId: quoteRequestsTable.clientId,
+      technicianOwnerId: techniciansTable.ownerId,
     })
     .from(quoteRequestsTable)
+    .innerJoin(techniciansTable, eq(quoteRequestsTable.technicianId, techniciansTable.id))
     .where(eq(quoteRequestsTable.ratingTokenHash, hashToken(query.data.token)))
     .limit(1);
 
@@ -108,6 +123,10 @@ router.post("/ratings", async (req, res): Promise<void> => {
   }
   if (request.clientId !== req.user.id) {
     res.status(403).json({ error: "This private rating belongs to a different account." });
+    return;
+  }
+  if (request.technicianOwnerId === req.user.id) {
+    res.status(403).json({ error: "Technicians cannot rate their own work." });
     return;
   }
 
@@ -123,11 +142,13 @@ router.post("/ratings", async (req, res): Promise<void> => {
       technicianId: request.technicianId,
       stars: parsedBody.data.stars,
       comment: parsedBody.data.comment,
+      isDemo: false,
     })
     .onConflictDoNothing({ target: ratingsTable.quoteRequestId })
     .returning({
       stars: ratingsTable.stars,
       comment: ratingsTable.comment,
+      isDemo: ratingsTable.isDemo,
       createdAt: ratingsTable.createdAt,
     });
 

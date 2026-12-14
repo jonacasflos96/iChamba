@@ -5,6 +5,9 @@ import {
   CreateTechnicianBody,
   CreateTechnicianResponse,
   ListTechniciansResponse,
+  GetMyTechnicianProfileResponse,
+  UpdateMyTechnicianProfileBody,
+  UpdateMyTechnicianProfileResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -92,6 +95,7 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       technicianId: rankedComments.technicianId,
       stars: rankedComments.stars,
       comment: rankedComments.comment,
+      isDemo: rankedComments.isDemo,
       createdAt: rankedComments.createdAt,
     })
     .from(rankedComments)
@@ -126,6 +130,10 @@ router.get("/technicians", async (_req, res): Promise<void> => {
 router.post("/technicians", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Sign-in is required to create a technician profile." });
+    return;
+  }
+  if (req.user.role !== "technician") {
+    res.status(403).json({ error: "Only technician accounts can create a technician profile." });
     return;
   }
   const body = req.body;
@@ -168,6 +176,15 @@ router.post("/technicians", async (req, res): Promise<void> => {
     return;
   }
 
+  const [existingProfile] = await db.select({ id: techniciansTable.id })
+    .from(techniciansTable)
+    .where(and(eq(techniciansTable.ownerId, req.user.id), eq(techniciansTable.isDemo, false)))
+    .limit(1);
+  if (existingProfile) {
+    res.status(409).json({ error: "Your technician profile already exists. Edit it from My profile." });
+    return;
+  }
+
   const [created] = await db
     .insert(techniciansTable)
     .values({
@@ -179,6 +196,110 @@ router.post("/technicians", async (req, res): Promise<void> => {
     .returning(publicFields);
 
   res.status(201).json(CreateTechnicianResponse.parse(created));
+});
+
+router.get("/my/technician-profile", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to view your profile." });
+    return;
+  }
+  if (req.user.role !== "technician") {
+    res.status(403).json({ error: "Only technician accounts can view a technician profile." });
+    return;
+  }
+
+  const [profile] = await db.select({
+    id: techniciansTable.id,
+    firstName: techniciansTable.firstName,
+    trade: techniciansTable.trade,
+    zone: techniciansTable.zone,
+    whatsappPhone: techniciansTable.whatsappPhone,
+    yearsExperience: techniciansTable.yearsExperience,
+    startingPriceMxn: techniciansTable.startingPriceMxn,
+    description: techniciansTable.description,
+    status: techniciansTable.status,
+    createdAt: techniciansTable.createdAt,
+  }).from(techniciansTable)
+    .where(and(eq(techniciansTable.ownerId, req.user.id), eq(techniciansTable.isDemo, false)))
+    .orderBy(desc(techniciansTable.createdAt), desc(techniciansTable.id))
+    .limit(1);
+
+  res.json(GetMyTechnicianProfileResponse.parse({ profile: profile ?? null }));
+});
+
+router.patch("/my/technician-profile", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Sign-in is required to update your profile." });
+    return;
+  }
+  if (req.user.role !== "technician") {
+    res.status(403).json({ error: "Only technician accounts can update a technician profile." });
+    return;
+  }
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    res.status(400).json({ error: "Please check the profile details." });
+    return;
+  }
+
+  const normalizedBody = {
+    ...body,
+    firstName: typeof body.firstName === "string" ? body.firstName.trim() : body.firstName,
+    zone: typeof body.zone === "string" ? body.zone.trim() : body.zone,
+    description: typeof body.description === "string" ? body.description.trim() : body.description,
+    whatsappPhone: typeof body.whatsappPhone === "string"
+      ? body.whatsappPhone.trim().replace(/[\s()-]/g, "")
+      : body.whatsappPhone,
+  };
+  const parsed = UpdateMyTechnicianProfileBody.safeParse(normalizedBody);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    const messages: Record<string, string> = {
+      firstName: "Enter a first name between 2 and 80 characters.",
+      trade: "Choose a valid trade.",
+      zone: "Enter a service area between 3 and 120 characters.",
+      whatsappPhone: "Enter a WhatsApp number with exactly 10 digits.",
+      yearsExperience: "Enter whole years of experience from 0 to 70.",
+      startingPriceMxn: "Enter a whole starting price from $1 to $1,000,000 MXN.",
+      description: "Enter a description of your work, up to 280 characters.",
+    };
+    res.status(400).json({ error: messages[String(field)] ?? "Please check each profile field and try again." });
+    return;
+  }
+
+  const phoneDigits = parsed.data.whatsappPhone.replace(/\D/g, "");
+  if (phoneDigits.length !== 10) {
+    res.status(400).json({ error: "Enter a WhatsApp number with exactly 10 digits." });
+    return;
+  }
+
+  const [updated] = await db.update(techniciansTable)
+    .set({
+      ...parsed.data,
+      whatsappPhone: `+52${phoneDigits}`,
+    })
+    .where(and(
+      eq(techniciansTable.ownerId, req.user.id),
+      eq(techniciansTable.isDemo, false),
+    ))
+    .returning({
+      id: techniciansTable.id,
+      firstName: techniciansTable.firstName,
+      trade: techniciansTable.trade,
+      zone: techniciansTable.zone,
+      whatsappPhone: techniciansTable.whatsappPhone,
+      yearsExperience: techniciansTable.yearsExperience,
+      startingPriceMxn: techniciansTable.startingPriceMxn,
+      description: techniciansTable.description,
+      status: techniciansTable.status,
+      createdAt: techniciansTable.createdAt,
+    });
+
+  if (!updated) {
+    res.status(404).json({ error: "Create your technician profile before updating it." });
+    return;
+  }
+  res.json(UpdateMyTechnicianProfileResponse.parse(updated));
 });
 
 export default router;

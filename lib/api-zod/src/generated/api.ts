@@ -27,7 +27,28 @@ export const GetCurrentAuthUserResponse = zod.object({
   "email": zod.email().nullable(),
   "firstName": zod.string().nullable(),
   "lastName": zod.string().nullable(),
-  "profileImageUrl": zod.string().nullable()
+  "profileImageUrl": zod.string().nullable(),
+  "role": zod.union([zod.enum(['client', 'technician']),zod.null()])
+}),zod.null()])
+})
+
+
+/**
+ * @summary Choose the account's client or technician role
+ */
+export const SetAccountRoleBody = zod.object({
+  "role": zod.enum(['client', 'technician'])
+})
+
+export const SetAccountRoleResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "username": zod.string().nullable(),
+  "email": zod.email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable(),
+  "role": zod.union([zod.enum(['client', 'technician']),zod.null()])
 }),zod.null()])
 })
 
@@ -84,11 +105,17 @@ export const ListTechniciansResponseItem = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "portraitUrl": zod.string().nullable(),
+  "serviceTags": zod.array(zod.string()),
+  "availability": zod.string().nullable(),
+  "responseTime": zod.string().nullable(),
+  "isDemo": zod.boolean(),
   "averageRating": zod.number().min(listTechniciansResponseAverageRatingMin).max(listTechniciansResponseAverageRatingMax).nullable(),
   "completedJobs": zod.int().min(listTechniciansResponseCompletedJobsMin),
   "recentComments": zod.array(zod.object({
   "stars": zod.int().min(listTechniciansResponseRecentCommentsItemStarsMin).max(listTechniciansResponseRecentCommentsItemStarsMax),
   "comment": zod.string().max(listTechniciansResponseRecentCommentsItemCommentMax),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 })).max(listTechniciansResponseRecentCommentsMax),
   "createdAt": zod.coerce.date()
@@ -140,8 +167,19 @@ export const CreateTechnicianResponse = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 })
+
+
+/**
+ * @summary Serve a public image from app storage
+ */
+export const GetPublicObjectParams = zod.object({
+  "filePath": zod.coerce.string()
+})
+
+export const GetPublicObjectResponse = zod.unknown()
 
 
 /**
@@ -157,6 +195,12 @@ export const ListAdminTechniciansResponseItem = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "portraitUrl": zod.string().nullable(),
+  "serviceTags": zod.array(zod.string()),
+  "availability": zod.string().nullable(),
+  "responseTime": zod.string().nullable(),
+  "isDemo": zod.boolean(),
+  "demoCompletedJobs": zod.int(),
   "createdAt": zod.coerce.date()
 })
 export const ListAdminTechniciansResponse = zod.array(ListAdminTechniciansResponseItem)
@@ -194,6 +238,27 @@ export const GetAdminSummaryResponse = zod.object({
 
 
 /**
+ * @summary Remove all seeded demo records
+ */
+export const deleteDemoDataResponseTechniciansDeletedMin = 0;
+
+export const deleteDemoDataResponseRequestsDeletedMin = 0;
+
+export const deleteDemoDataResponseRatingsDeletedMin = 0;
+
+export const deleteDemoDataResponseClientsDeletedMin = 0;
+
+
+
+export const DeleteDemoDataResponse = zod.object({
+  "techniciansDeleted": zod.int().min(deleteDemoDataResponseTechniciansDeletedMin),
+  "requestsDeleted": zod.int().min(deleteDemoDataResponseRequestsDeletedMin),
+  "ratingsDeleted": zod.int().min(deleteDemoDataResponseRatingsDeletedMin),
+  "clientsDeleted": zod.int().min(deleteDemoDataResponseClientsDeletedMin)
+})
+
+
+/**
  * @summary Update a technician status
  */
 export const UpdateTechnicianStatusParams = zod.object({
@@ -214,6 +279,12 @@ export const UpdateTechnicianStatusResponse = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "portraitUrl": zod.string().nullable(),
+  "serviceTags": zod.array(zod.string()),
+  "availability": zod.string().nullable(),
+  "responseTime": zod.string().nullable(),
+  "isDemo": zod.boolean(),
+  "demoCompletedJobs": zod.int(),
   "createdAt": zod.coerce.date()
 })
 
@@ -229,13 +300,163 @@ export const ListMyQuoteRequestsResponseItem = zod.object({
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
   "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "technicianFirstName": zod.string(),
   "technicianTrade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
-  "technicianWhatsappPhone": zod.string().nullable()
+  "technicianWhatsappPhone": zod.string().nullable(),
+  "hasRating": zod.boolean()
 }))
 export const ListMyQuoteRequestsResponse = zod.array(ListMyQuoteRequestsResponseItem)
+
+
+/**
+ * @summary Rate a completed request owned by the signed-in client
+ */
+export const RateMyCompletedRequestParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const rateMyCompletedRequestBodyStarsMin = 1;
+export const rateMyCompletedRequestBodyStarsMax = 5;
+
+export const rateMyCompletedRequestBodyCommentMin = 1;
+export const rateMyCompletedRequestBodyCommentMax = 200;
+
+
+
+export const RateMyCompletedRequestBody = zod.object({
+  "stars": zod.int().min(rateMyCompletedRequestBodyStarsMin).max(rateMyCompletedRequestBodyStarsMax),
+  "comment": zod.string().min(rateMyCompletedRequestBodyCommentMin).max(rateMyCompletedRequestBodyCommentMax)
+})
+
+export const rateMyCompletedRequestResponseStarsMin = 1;
+export const rateMyCompletedRequestResponseStarsMax = 5;
+
+export const rateMyCompletedRequestResponseCommentMax = 200;
+
+
+
+export const RateMyCompletedRequestResponse = zod.object({
+  "stars": zod.int().min(rateMyCompletedRequestResponseStarsMin).max(rateMyCompletedRequestResponseStarsMax),
+  "comment": zod.string().max(rateMyCompletedRequestResponseCommentMax),
+  "isDemo": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get the signed-in technician's profile
+ */
+export const GetMyTechnicianProfileResponse = zod.object({
+  "profile": zod.union([zod.object({
+  "id": zod.int(),
+  "firstName": zod.string(),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
+  "zone": zod.string(),
+  "whatsappPhone": zod.string(),
+  "yearsExperience": zod.int(),
+  "startingPriceMxn": zod.int(),
+  "description": zod.string(),
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "createdAt": zod.coerce.date()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Update the signed-in technician's profile
+ */
+export const updateMyTechnicianProfileBodyFirstNameMin = 2;
+export const updateMyTechnicianProfileBodyFirstNameMax = 80;
+
+export const updateMyTechnicianProfileBodyZoneMin = 3;
+export const updateMyTechnicianProfileBodyZoneMax = 120;
+
+export const updateMyTechnicianProfileBodyWhatsappPhoneMin = 10;
+export const updateMyTechnicianProfileBodyWhatsappPhoneMax = 10;
+
+
+export const updateMyTechnicianProfileBodyWhatsappPhoneRegExp = new RegExp('^[0-9]{10}$');
+export const updateMyTechnicianProfileBodyYearsExperienceMin = 0;
+export const updateMyTechnicianProfileBodyYearsExperienceMax = 70;
+
+export const updateMyTechnicianProfileBodyStartingPriceMxnMin = 1;
+export const updateMyTechnicianProfileBodyStartingPriceMxnMax = 1000000;
+
+export const updateMyTechnicianProfileBodyDescriptionMin = 1;
+export const updateMyTechnicianProfileBodyDescriptionMax = 280;
+
+
+
+export const UpdateMyTechnicianProfileBody = zod.object({
+  "firstName": zod.string().min(updateMyTechnicianProfileBodyFirstNameMin).max(updateMyTechnicianProfileBodyFirstNameMax),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
+  "zone": zod.string().min(updateMyTechnicianProfileBodyZoneMin).max(updateMyTechnicianProfileBodyZoneMax),
+  "whatsappPhone": zod.string().min(updateMyTechnicianProfileBodyWhatsappPhoneMin).max(updateMyTechnicianProfileBodyWhatsappPhoneMax).regex(updateMyTechnicianProfileBodyWhatsappPhoneRegExp),
+  "yearsExperience": zod.int().min(updateMyTechnicianProfileBodyYearsExperienceMin).max(updateMyTechnicianProfileBodyYearsExperienceMax),
+  "startingPriceMxn": zod.int().min(updateMyTechnicianProfileBodyStartingPriceMxnMin).max(updateMyTechnicianProfileBodyStartingPriceMxnMax),
+  "description": zod.string().min(updateMyTechnicianProfileBodyDescriptionMin).max(updateMyTechnicianProfileBodyDescriptionMax)
+})
+
+export const UpdateMyTechnicianProfileResponse = zod.object({
+  "id": zod.int(),
+  "firstName": zod.string(),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
+  "zone": zod.string(),
+  "whatsappPhone": zod.string(),
+  "yearsExperience": zod.int(),
+  "startingPriceMxn": zod.int(),
+  "description": zod.string(),
+  "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List quote requests sent to the signed-in technician
+ */
+export const ListMyJobsResponseItem = zod.object({
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "isDemo": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "clientFirstName": zod.string()
+}))
+export const ListMyJobsResponse = zod.array(ListMyJobsResponseItem)
+
+
+/**
+ * @summary Update a request sent to the signed-in technician
+ */
+export const UpdateMyJobStatusParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const UpdateMyJobStatusBody = zod.object({
+  "status": zod.enum(['Quoted', 'Accepted', 'Completed'])
+})
+
+export const UpdateMyJobStatusResponse = zod.object({
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "isDemo": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "clientFirstName": zod.string()
+}))
 
 
 /**
@@ -276,6 +497,7 @@ export const CreateQuoteRequestResponse = zod.object({
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
   "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "ratingToken": zod.string().min(createQuoteRequestResponseTwoRatingTokenMin).max(createQuoteRequestResponseTwoRatingTokenMax)
@@ -309,6 +531,7 @@ export const GetRatingDetailsResponse = zod.object({
   "rating": zod.union([zod.object({
   "stars": zod.int().min(getRatingDetailsResponseRatingOneStarsMin).max(getRatingDetailsResponseRatingOneStarsMax),
   "comment": zod.string().max(getRatingDetailsResponseRatingOneCommentMax),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }),zod.null()])
 })
@@ -349,6 +572,7 @@ export const submitRatingResponseCommentMax = 200;
 export const SubmitRatingResponse = zod.object({
   "stars": zod.int().min(submitRatingResponseStarsMin).max(submitRatingResponseStarsMax),
   "comment": zod.string().max(submitRatingResponseCommentMax),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 })
 
@@ -364,6 +588,7 @@ export const ListAdminQuoteRequestsResponseItem = zod.object({
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
   "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "technicianFirstName": zod.string(),
@@ -391,6 +616,7 @@ export const UpdateQuoteRequestStatusResponse = zod.object({
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
   "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "technicianFirstName": zod.string(),

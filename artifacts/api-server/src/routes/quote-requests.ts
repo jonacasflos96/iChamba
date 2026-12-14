@@ -15,6 +15,10 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     res.status(401).json({ error: "Sign-in is required to request a quote." });
     return;
   }
+  if (req.user.role !== "client") {
+    res.status(403).json({ error: "Only client accounts can request a quote." });
+    return;
+  }
   const params = CreateQuoteRequestParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: "Invalid technician." });
@@ -57,6 +61,7 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
       id: techniciansTable.id,
       status: techniciansTable.status,
       isDemo: techniciansTable.isDemo,
+      ownerId: techniciansTable.ownerId,
     })
     .from(techniciansTable)
     .where(eq(techniciansTable.id, params.data.id))
@@ -68,6 +73,10 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
   }
   if (technician.isDemo) {
     res.status(409).json({ error: "Demo profiles do not accept quote requests." });
+    return;
+  }
+  if (technician.ownerId === req.user.id) {
+    res.status(403).json({ error: "You cannot request a quote from your own profile." });
     return;
   }
 

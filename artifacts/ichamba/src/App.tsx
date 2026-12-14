@@ -1,11 +1,18 @@
-import { createContext, lazy, Suspense, useContext, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import {
   getHealthCheckQueryKey,
   getGetRatingDetailsQueryKey,
+  getGetMyTechnicianProfileQueryKey,
   getListMyQuoteRequestsQueryKey,
+  getListMyJobsQueryKey,
+  getGetAdminSummaryQueryKey,
+  getListAdminQuoteRequestsQueryKey,
   getListTechniciansQueryKey,
+  useGetMyTechnicianProfile,
+  useListMyJobs,
+  useRateMyCompletedRequest,
   useCreateTechnician,
   useCreateQuoteRequest,
   useGetRatingDetails,
@@ -13,8 +20,10 @@ import {
   useListTechnicians,
   useListMyQuoteRequests,
   useSubmitRating,
+  useUpdateMyJobStatus,
+  useUpdateMyTechnicianProfile,
 } from '@workspace/api-client-react';
-import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, MyQuoteRequest } from '@workspace/api-client-react';
+import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, MyQuoteRequest, TechnicianJob, TechnicianJobStatusUpdateStatus } from '@workspace/api-client-react';
 import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
 import BrandLogo from '@/components/brand-logo';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -63,6 +72,7 @@ function Header() {
   const auth = useAuth();
   const [location] = useLocation();
   const { tradeFilter, setTradeFilter } = useTradeFilter();
+  const role = auth.user?.role;
   return (
     <>
       <header className="topbar">
@@ -73,10 +83,16 @@ function Header() {
           <nav className="nav-actions" aria-label="Main navigation">
             <Link href="/" className="nav-link" onClick={() => setTradeFilter('All')} data-testid="link-directory">Find a technician</Link>
             {auth.isAuthenticated ? <>
-              <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>
+              {role === 'client' && <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>}
+              {role === 'technician' && <>
+                <Link href="/my-profile" className="nav-link" data-testid="link-my-profile">My profile</Link>
+                <Link href="/my-jobs" className="nav-link" data-testid="link-my-jobs">My jobs</Link>
+              </>}
               <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
-            </> : <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>}
-            <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
+            </> : <>
+              <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>
+              <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
+            </>}
           </nav>
         </div>
       </header>
@@ -160,13 +176,14 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
   const initials = technician.firstName.trim().slice(0, 1).toLocaleUpperCase('en-US');
   return (
     <article className="tech-card" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }} data-testid={`card-technician-${technician.id}`}>
-      <div className={`portrait ${tradeClass(technician.trade)}`} aria-hidden="true">
+      <div className={`portrait ${tradeClass(technician.trade)} ${technician.portraitUrl ? 'has-photo' : ''}`} aria-hidden="true">
+        {technician.portraitUrl && <img className="portrait-photo" src={technician.portraitUrl} alt="" loading="lazy" />}
         <span className="portrait-label">{displayTrade(technician.trade)}</span>
         <span className="portrait-person">{initials}</span>
       </div>
       <div className="card-meta">
         <div>
-          <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>{technician.firstName}<span className="verified-badge"><ShieldCheck size={12} /> Verified</span></h2>
+          <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>{technician.firstName}<span className="verified-badge"><ShieldCheck size={12} /> Verified</span>{technician.isDemo && <span className="demo-badge">Demo profile</span>}</h2>
           <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
         </div>
       <div className="card-price">From <strong>{money.format(technician.startingPriceMxn)}</strong></div>
@@ -197,6 +214,8 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
   const [error, setError] = useState('');
   const mutation = useCreateQuoteRequest();
   const queryClient = useQueryClient();
+  if (technician.isDemo) return <button type="button" className="quote-button demo-request-disabled" disabled data-testid={`button-request-quote-${technician.id}`}>Demo profile · sample only</button>;
+  if (auth.isAuthenticated && auth.user?.role !== 'client') return null;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -401,8 +420,27 @@ function Registration() {
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(false);
   const createTechnician = useCreateTechnician();
+  const updateTechnician = useUpdateMyTechnicianProfile();
+  const profileQuery = useGetMyTechnicianProfile({
+    query: { enabled: auth.isAuthenticated && auth.user?.role === 'technician' },
+  });
+  const profile = profileQuery.data?.profile ?? null;
+  const editing = profile !== null;
+  const saving = createTechnician.isPending || updateTechnician.isPending;
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!profile) return;
+    setValues({
+      firstName: profile.firstName,
+      trade: profile.trade,
+      zone: profile.zone,
+      whatsappPhone: profile.whatsappPhone.replace(/^\+?52/, ''),
+      yearsExperience: String(profile.yearsExperience),
+      startingPriceMxn: String(profile.startingPriceMxn),
+      description: profile.description,
+    });
+  }, [profile?.id]);
 
   const update = (field: keyof FormValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -426,7 +464,12 @@ function Registration() {
       description: values.description.trim(),
     };
     try {
-      await createTechnician.mutateAsync({ data: input });
+      if (editing) {
+        await updateTechnician.mutateAsync({ data: input });
+        await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey() });
+      } else {
+        await createTechnician.mutateAsync({ data: input });
+      }
       await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
       setFinished(true);
     } catch (error) {
@@ -451,9 +494,9 @@ function Registration() {
       <span className="success-mark"><Check size={32} strokeWidth={2.5} /></span>
       <p className="eyebrow">You’re part of iChamba</p>
       <h1>Thank you, {values.firstName.trim()}.</h1>
-      <p>Your profile is registered. Soon, someone nearby can find you for the job they need help with.</p>
+       <p>{editing ? 'Your technician profile has been updated.' : 'Your profile is registered. Soon, someone nearby can find you for the job they need help with.'}</p>
       <div className="success-actions">
-        <Link href="/" data-testid="link-thank-you-directory">View the directory</Link>
+         <Link href={editing ? '/my-jobs' : '/'} data-testid="link-thank-you-directory">{editing ? 'View my jobs' : 'View the directory'}</Link>
         <Link href="/" className="secondary" data-testid="link-thank-you-home">Back to home</Link>
       </div>
     </div>
@@ -465,6 +508,19 @@ function Registration() {
     text="Your technician profile will be linked to your account so you can manage it securely."
     returnTo="/registro"
   />;
+  if (auth.user?.role !== 'technician') return <main className="auth-page"><section className="auth-card" role="alert">
+    <BrandLogo className="auth-brand-logo" />
+    <div className="auth-icon"><CircleAlert size={20} /></div>
+    <p className="eyebrow">Technician accounts only</p>
+    <h1>This profile belongs to a technician account</h1>
+    <p>Your client account can request quotes and track jobs, but it can’t create or edit a technician profile.</p>
+    <Link className="auth-back-link" href="/">Return to the directory</Link>
+  </section></main>;
+  if (profileQuery.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Loading your profile…</section></main>;
+  if (profileQuery.isError) return <main className="auth-page"><section className="auth-card" role="alert">
+    <h1>Your profile could not load</h1><p>Try again in a moment.</p>
+    <button type="button" className="quote-submit" onClick={() => void profileQuery.refetch()}>Try again</button>
+  </section></main>;
 
   const question = questions[step];
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -483,7 +539,8 @@ function Registration() {
 
   return <main className="signup-wrap">
     <section className="signup-card" aria-labelledby="registration-title">
-      <div className="signup-top"><span>Technician sign-up</span><span>Step {step + 1} of {questions.length}</span></div>
+      <div className="signup-top"><span>{editing ? 'My technician profile' : 'Technician sign-up'}</span><span>Step {step + 1} of {questions.length}</span></div>
+      {editing && <p className="profile-status-note">Profile status: <strong>{profile.status}</strong></p>}
       <div className="progress-track" aria-label={`Progress: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
       <form onSubmit={handleFormSubmit} onKeyDown={handleFormKeyDown} noValidate>
         <div key={step} className="question-content">
@@ -507,11 +564,11 @@ function Registration() {
           <ReviewRow label="About your work" value={values.description.trim() || 'No description'} />
         </div>}
         {error && <p className="step-error" role="alert" data-testid="text-form-error">{error}</p>}
-        {createTechnician.isError && !error && <p className="step-error" role="alert">There was a problem saving your profile.</p>}
+        {(createTechnician.isError || updateTechnician.isError) && !error && <p className="step-error" role="alert">There was a problem saving your profile.</p>}
         <div className="step-actions">
           {step > 0 && <button type="button" className="back-button" onClick={() => { setError(''); setStep((current) => current - 1); }} data-testid="button-previous"><ChevronLeft size={16} /> Back</button>}
-          <button type="submit" className="continue-button" disabled={createTechnician.isPending} data-testid={isReview ? 'button-publish' : 'button-continue'}>
-            {createTechnician.isPending ? 'Saving…' : isReview ? 'Publish my profile' : 'Continue'} {!isReview && !createTechnician.isPending && <ChevronRight size={16} />}
+          <button type="submit" className="continue-button" disabled={saving} data-testid={isReview ? 'button-publish' : 'button-continue'}>
+            {saving ? 'Saving…' : isReview ? (editing ? 'Save my profile' : 'Publish my profile') : 'Continue'} {!isReview && !saving && <ChevronRight size={16} />}
           </button>
           {!isReview && <span className="enter-hint">Press Enter ↵</span>}
         </div>
@@ -529,7 +586,7 @@ function MyRequests() {
   const auth = useAuth();
   const query = useListMyQuoteRequests({
     query: {
-      enabled: auth.isAuthenticated,
+      enabled: auth.isAuthenticated && auth.user?.role === 'client',
       refetchInterval: 30_000,
     },
   });
@@ -540,6 +597,11 @@ function MyRequests() {
     text="Your quote requests and private feedback links are available only to the account that created them."
     returnTo="/my-requests"
   />;
+  if (auth.user?.role !== 'client') return <main className="auth-page"><section className="auth-card" role="alert">
+    <BrandLogo className="auth-brand-logo" /><div className="auth-icon"><CircleAlert size={20} /></div>
+    <p className="eyebrow">Client accounts only</p><h1>Your requests belong here</h1>
+    <p>Technician accounts can review incoming quote requests from My jobs.</p><Link className="auth-back-link" href="/my-jobs">Go to My jobs</Link>
+  </section></main>;
 
   return <main className="directory my-requests-page">
     <section className="my-requests-heading">
@@ -557,6 +619,9 @@ function MyRequests() {
           </div>
           <p className="my-request-description">{request.repairDescription}</p>
           <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(request.preferredDate)}</span><span>Sent {dateLabel(request.createdAt)}</span></div>
+          {request.status === 'Completed' && (request.hasRating
+            ? <p className="rating-saved-note"><Star size={14} fill="currentColor" /> You rated this completed job.</p>
+            : <RequestRatingForm requestId={request.id} onComplete={() => void query.refetch()} />)}
           {request.status === 'Accepted' && request.technicianWhatsappPhone && <div className="accepted-contact" data-testid={`accepted-contact-${request.id}`}>
             <div><strong>Quote accepted</strong><span>The technician’s WhatsApp is now available for this request.</span><b>{request.technicianWhatsappPhone}</b></div>
             <a href={`https://wa.me/${request.technicianWhatsappPhone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="whatsapp-link"><MessageCircle size={15} /> Open WhatsApp</a>
@@ -566,13 +631,112 @@ function MyRequests() {
   </main>;
 }
 
+function RequestRatingForm({ requestId, onComplete }: { requestId: number; onComplete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const [error, setError] = useState('');
+  const rateRequest = useRateMyCompletedRequest();
+  const queryClient = useQueryClient();
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (stars < 1 || stars > 5) { setError('Choose a rating from 1 to 5 stars.'); return; }
+    if (!comment.trim() || comment.trim().length > 200) { setError('Add a comment of up to 200 characters.'); return; }
+    setError('');
+    try {
+      await rateRequest.mutateAsync({ id: requestId, data: { stars, comment: comment.trim() } });
+      await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
+      onComplete();
+    } catch (error) {
+      setError(serverValidationMessage(error, 'Your rating could not be sent. Please try again.'));
+    }
+  };
+
+  if (!open) return <button type="button" className="rate-request-trigger" onClick={() => setOpen(true)} data-testid={`button-rate-request-${requestId}`}><Star size={14} /> Rate this job</button>;
+  return <form className="request-rating-form" onSubmit={(event) => void submit(event)} noValidate data-testid={`form-rate-request-${requestId}`}>
+    <strong>How did the job go?</strong>
+    <div className="request-rating-stars" role="radiogroup" aria-label="Choose a rating from one to five stars">
+      {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={stars === value} aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`} className={stars >= value ? 'selected' : ''} onClick={() => { setStars(value); setError(''); }}><Star size={22} fill={stars >= value ? 'currentColor' : 'none'} /></button>)}
+    </div>
+    <label htmlFor={`request-rating-comment-${requestId}`}>Short comment<textarea id={`request-rating-comment-${requestId}`} value={comment} onChange={(event) => { setComment(event.target.value.slice(0, 200)); setError(''); }} maxLength={200} placeholder="Share a little about the work." /></label>
+    <div className="request-rating-actions"><span>{comment.length} / 200</span><button type="submit" disabled={rateRequest.isPending}>{rateRequest.isPending ? 'Saving…' : 'Submit rating'}</button></div>
+    {error && <p className="quote-error" role="alert">{error}</p>}
+  </form>;
+}
+
+function MyJobs() {
+  const auth = useAuth();
+  const query = useListMyJobs({
+    query: {
+      enabled: auth.isAuthenticated && auth.user?.role === 'technician',
+      refetchInterval: 30_000,
+    },
+  });
+  const update = useUpdateMyJobStatus();
+  const queryClient = useQueryClient();
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const setStatus = async (id: number, status: TechnicianJobStatusUpdateStatus) => {
+    setBusyId(id);
+    setError('');
+    try {
+      await update.mutateAsync({ id, data: { status } });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getListMyJobsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListMyQuoteRequestsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() }),
+      ]);
+    } catch (error) {
+      setError(serverValidationMessage(error, 'The job status could not be saved. Please try again.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
+  if (!auth.isAuthenticated) return <SignInGate title="Sign in to view your jobs" text="Incoming quote requests are available only to the technician account that owns the profile." returnTo="/my-jobs" />;
+  if (auth.user?.role !== 'technician') return <main className="auth-page"><section className="auth-card" role="alert">
+    <BrandLogo className="auth-brand-logo" /><div className="auth-icon"><CircleAlert size={20} /></div>
+    <p className="eyebrow">Technician accounts only</p><h1>Incoming jobs are for technicians</h1>
+    <p>Client accounts can follow their quote requests from My requests.</p><Link className="auth-back-link" href="/my-requests">Go to My requests</Link>
+  </section></main>;
+
+  return <main className="directory my-requests-page">
+    <section className="my-requests-heading">
+      <div><p className="eyebrow">INCOMING WORK</p><h1>My jobs</h1><p>Review quote requests sent to your technician profile and update each job’s status.</p></div>
+      <Link href="/my-profile" className="nav-cta">Edit my profile</Link>
+    </section>
+    {error && <p className="quote-error" role="alert">{error}</p>}
+    {query.isLoading ? <div className="my-request-state" role="status">Loading incoming requests…</div> :
+      query.isError ? <div className="my-request-state" role="alert"><CircleAlert size={20} /><p>Your incoming requests could not load.</p><button type="button" className="retry-button" onClick={() => void query.refetch()}><RefreshCw size={15} /> Try again</button></div> :
+      !query.data?.length ? <div className="my-request-state"><CalendarDays size={20} /><h2>No incoming requests yet</h2><p>When a client requests a quote from your verified profile, it will appear here.</p><Link href="/my-profile" className="nav-cta">View my profile</Link></div> :
+      <div className="my-request-list">{query.data.map((job: TechnicianJob) => <article className="my-request-card" key={job.id} data-testid={`my-job-${job.id}`}>
+        <div className="my-request-top">
+          <div><p className="eyebrow">QUOTE REQUEST</p><h2>{job.clientFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {job.zone}</p></div>
+          <span className={statusPillClass(job.status)}>{job.status}</span>
+        </div>
+        <p className="my-request-description">{job.repairDescription}</p>
+        <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(job.preferredDate)}</span><span>Received {dateLabel(job.createdAt)}</span></div>
+        <label className="job-status-control"><span>Update job status</span>
+          <select value={job.status} disabled={busyId === job.id} onChange={(event) => void setStatus(job.id, event.target.value as TechnicianJobStatusUpdateStatus)} data-testid={`select-my-job-status-${job.id}`}>
+            {job.status === 'New' && <option value="New" disabled>New</option>}
+            <option value="Quoted">Quoted</option><option value="Accepted">Accepted</option><option value="Completed">Completed</option>
+          </select>
+        </label>
+      </article>)}</div>}
+  </main>;
+}
+
 function PrivateRating() {
   const auth = useAuth();
   const token = new URLSearchParams(window.location.search).get('token') ?? '';
   const hasToken = token.length >= 40 && token.length <= 60;
   const returnTo = `${window.location.pathname}${window.location.search}`;
   const query = useGetRatingDetails({ token: hasToken ? token : '' }, {
-    query: { enabled: hasToken && auth.isAuthenticated, queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
+    query: { enabled: hasToken && auth.isAuthenticated && auth.user?.role === 'client', queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
   });
   const submitRating = useSubmitRating();
   const [stars, setStars] = useState(0);
@@ -595,6 +759,7 @@ function PrivateRating() {
 
   if (auth.isLoading) return <main className="rating-page"><BrandLogo className="rating-brand-logo" /><section className="rating-card" role="status"><div className="rating-lock"><LockKeyhole size={19} /></div><RatingState title="Checking your sign-in" text="Your private rating is available to the account that made the request." testId="rating-auth-loading" /></section></main>;
   if (!auth.isAuthenticated) return <SignInGate title="Sign in to continue" text="Only the client who made this request can view or submit its rating." returnTo={returnTo} />;
+  if (auth.user?.role !== 'client') return <main className="rating-page"><BrandLogo className="rating-brand-logo" /><section className="rating-card" role="alert"><RatingState title="Client accounts only" text="Technicians cannot rate their own work." testId="rating-client-only" action={<Link className="auth-back-link" href="/my-jobs">Go to My jobs</Link>} /></section></main>;
 
   return <main className="rating-page">
     <BrandLogo className="rating-brand-logo" />
@@ -633,17 +798,78 @@ function RatingState({ title, text, testId, action }: { title: string; text: str
   return <div className="rating-state" data-testid={testId} role={testId.includes('error') ? 'alert' : undefined}><h1 id="rating-heading">{title}</h1><p>{text}</p>{action}</div>;
 }
 
+function AccountRoleSelection({ returnTo }: { returnTo: string }) {
+  const auth = useAuth();
+  const [, setLocation] = useLocation();
+  const [saving, setSaving] = useState<'client' | 'technician' | null>(null);
+  const [error, setError] = useState('');
+
+  const choose = async (role: 'client' | 'technician') => {
+    setSaving(role);
+    setError('');
+    try {
+      const response = await fetch('/api/auth/role', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(body?.error || 'Your account type could not be saved. Please try again.');
+      }
+      await auth.refreshUser();
+      const target = role === 'technician'
+        ? (['/', '/my-requests', '/my-jobs'].includes(returnTo) ? '/my-profile' : returnTo)
+        : (['/registro', '/my-profile', '/my-jobs'].includes(returnTo) ? '/' : returnTo);
+      setLocation(target);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Your account type could not be saved. Please try again.');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  return <main className="role-page">
+    <section className="role-card" aria-labelledby="role-title">
+      <BrandLogo className="role-brand-logo" />
+      <p className="eyebrow">Welcome to iChamba</p>
+      <h1 id="role-title">How will you use iChamba?</h1>
+      <p>Choose the account type that matches what you need.</p>
+      <div className="role-options">
+        <button type="button" className="role-option" disabled={saving !== null} onClick={() => void choose('client')} data-testid="button-role-client">
+          <span className="role-option-title">I need a technician</span>
+          <span>Compare local profiles, request quotes, and track your repairs.</span>
+          {saving === 'client' && <small>Saving…</small>}
+        </button>
+        <button type="button" className="role-option" disabled={saving !== null} onClick={() => void choose('technician')} data-testid="button-role-technician">
+          <span className="role-option-title">I offer my services</span>
+          <span>Create your profile and manage incoming job requests.</span>
+          {saving === 'technician' && <small>Saving…</small>}
+        </button>
+      </div>
+      {error && <p className="role-error" role="alert" data-testid="role-error">{error}</p>}
+    </section>
+  </main>;
+}
+
 function Router() {
   const [location] = useLocation();
+  const auth = useAuth();
   const [tradeFilter, setTradeFilter] = useState<TradeFilter>('All');
+  if (auth.isAuthenticated && auth.user?.role == null && location !== '/admin') {
+    return <RoutedErrorBoundary><AccountRoleSelection returnTo={location} /></RoutedErrorBoundary>;
+  }
   return <TradeFilterContext.Provider value={{ tradeFilter, setTradeFilter }}>
     <RoutedErrorBoundary>
       {location !== '/admin' && location !== '/rate' && <Header />}
       <Switch>
         <Route path="/" component={Directory} />
         <Route path="/registro" component={Registration} />
+        <Route path="/my-profile" component={Registration} />
         <Route path="/rate" component={PrivateRating} />
         <Route path="/my-requests" component={MyRequests} />
+        <Route path="/my-jobs" component={MyJobs} />
         <Route path="/admin" component={AdminRoute} />
         <Route component={NotFound} />
       </Switch>

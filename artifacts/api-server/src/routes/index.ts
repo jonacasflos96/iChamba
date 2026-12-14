@@ -7,6 +7,7 @@ import myRequestsRouter from "./my-requests";
 import adminRouter from "./admin";
 import ratingsRouter from "./ratings";
 import publicObjectsRouter from "./public-objects";
+import myJobsRouter from "./my-jobs";
 
 const router: IRouter = Router();
 
@@ -15,6 +16,7 @@ router.use(authRouter);
 router.use(techniciansRouter);
 router.use(quoteRequestsRouter);
 router.use(myRequestsRouter);
+router.use(myJobsRouter);
 router.use(adminRouter);
 router.use(ratingsRouter);
 router.use(publicObjectsRouter);
