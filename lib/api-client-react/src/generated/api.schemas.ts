@@ -31,11 +31,16 @@ export type Trade = typeof Trade[keyof typeof Trade];
 
 
 export const Trade = {
-  Masonry: 'Masonry',
+  Gardening: 'Gardening',
+  Cleaning: 'Cleaning',
   Plumbing: 'Plumbing',
-  Electrical: 'Electrical',
   Painting: 'Painting',
   Carpentry: 'Carpentry',
+  Remodeling: 'Remodeling',
+  'A/C_&_Climate': 'A/C & Climate',
+  Electrical: 'Electrical',
+  Repairs: 'Repairs',
+  Masonry: 'Masonry',
   General_repairs: 'General repairs',
 } as const;
 

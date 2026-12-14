@@ -491,11 +491,17 @@ components:
     Trade:
       type: string
       enum:
-        - Masonry
+        - Gardening
+        - Cleaning
         - Plumbing
-        - Electrical
         - Painting
         - Carpentry
+        - Remodeling
+        - A/C & Climate
+        - Electrical
+        - Repairs
+        - Masonry
+        # Legacy trade value accepted for existing clients and records.
         - General repairs
     TechnicianStatus:
       type: string

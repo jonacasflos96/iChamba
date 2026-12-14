@@ -57,15 +57,21 @@ router.get("/admin/summary", async (_req, res): Promise<void> => {
     })),
     averageRating: average == null ? null : Math.round(Number(average) * 10) / 10,
     verifiedTechniciansByTrade: [
-      "Masonry",
+      "Gardening",
+      "Cleaning",
       "Plumbing",
-      "Electrical",
       "Painting",
       "Carpentry",
-      "General repairs",
+      "Remodeling",
+      "A/C & Climate",
+      "Electrical",
+      "Repairs",
+      "Masonry",
     ].map((trade) => ({
       trade,
-      count: verifiedTradeCounts.get(trade) ?? 0,
+      count: trade === "Repairs"
+        ? (verifiedTradeCounts.get("Repairs") ?? 0) + (verifiedTradeCounts.get("General repairs") ?? 0)
+        : verifiedTradeCounts.get(trade) ?? 0,
     })),
   }));
 });

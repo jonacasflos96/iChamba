@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useContext, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, CircleAlert, MapPin, Search, ShieldCheck, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import {
@@ -22,10 +22,14 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import { allServicesCategory, displayTrade, tradeCategories, type TradeFilter } from './trades';
 const Admin = lazy(() => import('./Admin'));
 
 const queryClient = new QueryClient();
-const trades: Trade[] = ['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'];
+const TradeFilterContext = createContext<{
+  tradeFilter: TradeFilter;
+  setTradeFilter: (trade: TradeFilter) => void;
+} | null>(null);
 const money = new Intl.NumberFormat('en-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code', maximumFractionDigits: 0 });
 const dateLabel = (value: string) => {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -39,6 +43,12 @@ const privateRatingUrl = (token: string) => {
   return `${window.location.origin}${basePath}rate?token=${encodeURIComponent(token)}`;
 };
 
+function useTradeFilter() {
+  const context = useContext(TradeFilterContext);
+  if (!context) throw new Error('Trade navigation must be rendered within its provider.');
+  return context;
+}
+
 function serverValidationMessage(error: unknown, fallback: string) {
   if (!error || typeof error !== 'object') return fallback;
   const data = (error as { data?: unknown }).data;
@@ -51,23 +61,57 @@ function serverValidationMessage(error: unknown, fallback: string) {
 
 function Header() {
   const auth = useAuth();
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { tradeFilter, setTradeFilter } = useTradeFilter();
+  const selectCategory = (trade: TradeFilter) => {
+    setTradeFilter(trade);
+    if (location !== '/') setLocation('/');
+  };
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <Link href="/" className="brand" data-testid="link-home">
-          <BrandLogo />
-        </Link>
-        <nav className="nav-actions" aria-label="Main navigation">
-          <Link href="/" className="nav-link" data-testid="link-directory">Find a technician</Link>
-          {auth.isAuthenticated ? <>
-            <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>
-            <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
-          </> : <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>}
-          <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
-        </nav>
-      </div>
-    </header>
+    <>
+      <nav className="category-nav" aria-label="Browse by service">
+        <div className="category-nav-inner">
+          <button
+            type="button"
+            className={`category-tab ${tradeFilter === 'All' ? 'active' : ''}`}
+            onClick={() => selectCategory('All')}
+            aria-pressed={tradeFilter === 'All'}
+            data-testid="category-all"
+          >
+            <allServicesCategory.icon size={25} aria-hidden="true" />
+            <span>{allServicesCategory.label}</span>
+          </button>
+          {tradeCategories.map(({ trade, label, icon: Icon }) => (
+            <button
+              key={trade}
+              type="button"
+              className={`category-tab ${tradeFilter === trade ? 'active' : ''}`}
+              onClick={() => selectCategory(trade)}
+              aria-pressed={tradeFilter === trade}
+              data-testid={`category-${trade.toLocaleLowerCase('en-US').replaceAll(/[^a-z0-9]+/g, '-')}`}
+            >
+              <Icon size={25} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link href="/" className="brand" onClick={() => setTradeFilter('All')} data-testid="link-home">
+            <BrandLogo />
+          </Link>
+          <nav className="nav-actions" aria-label="Main navigation">
+            <Link href="/" className="nav-link" onClick={() => setTradeFilter('All')} data-testid="link-directory">Find a technician</Link>
+            {auth.isAuthenticated ? <>
+              <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>
+              <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
+            </> : <button type="button" className="nav-link nav-auth-button" onClick={() => auth.login(location)} data-testid="button-sign-in"><LogIn size={14} /> Sign in</button>}
+            <Link href="/registro" className="nav-cta" data-testid="link-register">Offer your services</Link>
+          </nav>
+        </div>
+      </header>
+    </>
   );
 }
 
@@ -89,11 +133,16 @@ function SignInGate({ title, text, returnTo }: { title: string; text: string; re
 }
 
 function tradeClass(trade: string) {
+  if (trade === 'Gardening') return 'jardineria';
+  if (trade === 'Cleaning') return 'limpieza';
   if (trade === 'Plumbing') return 'plomeria';
-  if (trade === 'Electrical') return 'electricidad';
   if (trade === 'Painting') return 'pintura';
   if (trade === 'Carpentry') return 'carpinteria';
-  if (trade === 'General repairs') return 'reparaciones';
+  if (trade === 'Remodeling') return 'remodelacion';
+  if (trade === 'A/C & Climate') return 'clima';
+  if (trade === 'Electrical') return 'electricidad';
+  if (trade === 'Repairs' || trade === 'General repairs') return 'reparaciones';
+  if (trade === 'Masonry') return 'albanileria';
   return '';
 }
 
@@ -106,7 +155,7 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
   return (
     <article className="tech-card" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }} data-testid={`card-technician-${technician.id}`}>
       <div className={`portrait ${tradeClass(technician.trade)}`} aria-hidden="true">
-        <span className="portrait-label">{technician.trade}</span>
+        <span className="portrait-label">{displayTrade(technician.trade)}</span>
         <span className="portrait-person">{initials}</span>
       </div>
       <div className="card-meta">
@@ -116,7 +165,7 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
         </div>
       <div className="card-price">From <strong>{money.format(technician.startingPriceMxn)}</strong></div>
       </div>
-      <p className="card-trade">{technician.trade}</p>
+      <p className="card-trade">{displayTrade(technician.trade)}</p>
       <p className="card-description">{technician.description}</p>
       <div className="card-experience"><Wrench size={14} aria-hidden="true" /> {technician.yearsExperience} {technician.yearsExperience === 1 ? 'year' : 'years'} of experience</div>
       <div className="rating-summary" data-testid={`rating-summary-${technician.id}`}>
@@ -190,7 +239,7 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
       <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby={`quote-title-${technician.id}`}>
         <button className="quote-close" type="button" aria-label="Close request form" onClick={() => setOpen(false)} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
         {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><div className="private-link-note"><LockKeyhole size={16} /><span>This private link is for your feedback after the work is complete. Save it somewhere safe for later.</span></div><div className="rating-link-box" data-testid={`rating-link-${technician.id}`}><a href={privateRatingUrl(ratingToken)} data-testid={`link-private-rating-${technician.id}`}>{privateRatingUrl(ratingToken)}</a><button type="button" aria-label="Copy private rating link" onClick={() => void navigator.clipboard?.writeText(privateRatingUrl(ratingToken))} data-testid={`button-copy-rating-link-${technician.id}`}><Copy size={15} /> Copy</button></div><button type="button" className="quote-submit" onClick={() => setOpen(false)}>Done</button></div> :
-        <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{technician.trade} · {technician.zone}</p>
+        <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{displayTrade(technician.trade)} · {technician.zone}</p>
           <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
             <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
             <label>Your area or neighborhood<input name="zone" required minLength={3} maxLength={120} placeholder="e.g. Coyoacán" data-testid={`input-quote-zone-${technician.id}`} /></label>
@@ -214,7 +263,7 @@ function TechnicianSkeleton() {
 function Directory() {
   const query = useListTechnicians();
   const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey(), retry: 1 } });
-  const [tradeFilter, setTradeFilter] = useState('All');
+  const { tradeFilter, setTradeFilter } = useTradeFilter();
   const [zoneFilter, setZoneFilter] = useState('All');
   const [sortOrder, setSortOrder] = useState('newest');
   const [searchText, setSearchText] = useState('');
@@ -222,9 +271,9 @@ function Directory() {
   const filtered = useMemo(() => {
     const normalized = searchText.trim().toLocaleLowerCase('en-US');
     return technicians.filter((person) => {
-      const byTrade = tradeFilter === 'All' || person.trade === tradeFilter;
+      const byTrade = tradeFilter === 'All' || displayTrade(person.trade) === tradeFilter;
       const byZone = zoneFilter === 'All' || person.zone === zoneFilter;
-      const bySearch = !normalized || `${person.firstName} ${person.trade} ${person.zone} ${person.description}`.toLocaleLowerCase('en-US').includes(normalized);
+      const bySearch = !normalized || `${person.firstName} ${displayTrade(person.trade)} ${person.zone} ${person.description}`.toLocaleLowerCase('en-US').includes(normalized);
       return byTrade && byZone && bySearch;
     });
   }, [technicians, tradeFilter, zoneFilter, searchText]);
@@ -249,9 +298,6 @@ function Directory() {
         </div>
       </section>
       <section className="filters" aria-label="Technician filters">
-        <div className="trade-filters" role="group" aria-label="Filter by trade">
-          {['All', ...trades].map((trade) => <button key={trade} className={`filter-chip ${tradeFilter === trade ? 'active' : ''}`} onClick={() => setTradeFilter(trade)} aria-pressed={tradeFilter === trade} data-testid={`filter-${trade.toLocaleLowerCase('en-US').replaceAll(' ', '-')}`}>{trade}</button>)}
-        </div>
         <label className="search-box">
           <Search size={16} aria-hidden="true" />
           <span className="sr-only">Search by name, trade, or area</span>
@@ -438,7 +484,7 @@ function Registration() {
         <h1 className="question-title" id="registration-title">{question.label}</h1>
         <p className="question-help">{question.hint}</p>
         {step === 0 && <div><label className="sr-only" htmlFor="first-name">Your first name</label><input autoFocus id="first-name" className="answer-input" value={values.firstName} onChange={(event) => update('firstName', event.target.value)} placeholder="Enter your name…" maxLength={80} data-testid="input-first-name" /></div>}
-        {step === 1 && <div className="trade-options" role="group" aria-label="Choose your trade">{trades.map((trade, index) => <button key={trade} type="button" className={`trade-option ${values.trade === trade ? 'selected' : ''}`} onClick={() => { update('trade', trade); setError(''); }} aria-pressed={values.trade === trade} data-testid={`option-trade-${index}`}><span>{trade}</span><span className="option-number">{String(index + 1).padStart(2, '0')}</span></button>)}</div>}
+        {step === 1 && <div className="trade-options" role="group" aria-label="Choose your trade">{tradeCategories.map(({ trade, label }, index) => <button key={trade} type="button" className={`trade-option ${values.trade === trade ? 'selected' : ''}`} onClick={() => { update('trade', trade); setError(''); }} aria-pressed={values.trade === trade} data-testid={`option-trade-${index}`}><span>{label}</span><span className="option-number">{String(index + 1).padStart(2, '0')}</span></button>)}</div>}
         {step === 2 && <div><label className="sr-only" htmlFor="zone">Your work area</label><input autoFocus id="zone" className="answer-input" value={values.zone} onChange={(event) => update('zone', event.target.value)} placeholder="e.g., Mexico City - Coyoacán" maxLength={120} data-testid="input-zone" /></div>}
         {step === 3 && <div><label className="sr-only" htmlFor="whatsapp">WhatsApp number</label><input autoFocus id="whatsapp" className="answer-input" type="tel" inputMode="tel" value={values.whatsappPhone} onChange={(event) => update('whatsappPhone', event.target.value)} placeholder="55 1234 5678" maxLength={20} data-testid="input-whatsapp" /></div>}
         {step === 4 && <div><label className="sr-only" htmlFor="experience">Years of experience</label><input autoFocus id="experience" className="answer-input" type="number" min="0" max="70" step="1" value={values.yearsExperience} onChange={(event) => update('yearsExperience', event.target.value)} placeholder="e.g., 8" data-testid="input-experience" /><span className="question-help">years</span></div>}
@@ -499,7 +545,7 @@ function MyRequests() {
       <div className="my-request-list">
         {query.data.map((request: MyQuoteRequest) => <article className="my-request-card" key={request.id} data-testid={`my-request-${request.id}`}>
           <div className="my-request-top">
-            <div><p className="eyebrow">{request.technicianTrade}</p><h2>{request.technicianFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {request.zone}</p></div>
+            <div><p className="eyebrow">{displayTrade(request.technicianTrade)}</p><h2>{request.technicianFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {request.zone}</p></div>
             <span className={statusPillClass(request.status)}>{request.status}</span>
           </div>
           <p className="my-request-description">{request.repairDescription}</p>
@@ -557,11 +603,11 @@ function PrivateRating() {
         : <RatingState title="We couldn’t open this link" text="There may be a connection issue. Try loading it again." testId="rating-api-error" action={<button className="retry-button" type="button" onClick={() => query.refetch()} data-testid="button-retry-rating">Try again</button>} />) :
       !details ? <RatingState title="This private link isn’t available" text="Check the link and try again." testId="rating-invalid-link" /> :
       details.rating ? <div className="rating-result" data-testid="rating-already-submitted"><span className="quote-success-icon"><Check size={24} /></span><h1 id="rating-heading">Thank you for sharing.</h1><p>Your {details.rating.stars}-star rating has been saved. Your feedback helps neighbors choose with confidence.</p><div className="submitted-rating"><span className="comment-stars">{Array.from({ length: details.rating.stars }, (_, index) => <Star key={index} size={14} fill="currentColor" />)}</span><span>{details.rating.comment}</span></div></div> :
-      details.requestStatus !== 'Completed' ? <div data-testid="rating-waiting"><span className="waiting-icon"><Clock3 size={22} /></span><h1 id="rating-heading">A little later, please.</h1><p>Once your {details.technicianTrade.toLocaleLowerCase('en-US')} work with {details.technicianFirstName} is marked complete, you can leave a rating here.</p><div className="request-state"><span>Request status</span><strong>{details.requestStatus}</strong></div><p className="rating-date">Preferred date · {dateLabel(details.preferredDate)}</p></div> :
+      details.requestStatus !== 'Completed' ? <div data-testid="rating-waiting"><span className="waiting-icon"><Clock3 size={22} /></span><h1 id="rating-heading">A little later, please.</h1><p>Once your {displayTrade(details.technicianTrade).toLocaleLowerCase('en-US')} work with {details.technicianFirstName} is marked complete, you can leave a rating here.</p><div className="request-state"><span>Request status</span><strong>{details.requestStatus}</strong></div><p className="rating-date">Preferred date · {dateLabel(details.preferredDate)}</p></div> :
       <div data-testid="rating-form-ready">
         <h1 id="rating-heading">How did it go with {details.technicianFirstName}?</h1>
         <p className="rating-intro">Your honest feedback helps people nearby choose a technician with confidence.</p>
-        <p className="rating-date">{details.technicianTrade} · Preferred date {dateLabel(details.preferredDate)}</p>
+        <p className="rating-date">{displayTrade(details.technicianTrade)} · Preferred date {dateLabel(details.preferredDate)}</p>
         <form onSubmit={(event) => void submit(event)} className="rating-form" noValidate>
           <fieldset className="star-picker"><legend>Your rating</legend><div role="radiogroup" aria-label="Choose a rating from one to five stars">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={stars === value} aria-label={`${value} ${value === 1 ? 'star' : 'stars'}`} className={`star-choice ${stars >= value ? 'selected' : ''}`} onClick={() => { setStars(value); setError(''); }} data-testid={`rating-star-${value}`}><Star size={30} fill={stars >= value ? 'currentColor' : 'none'} /></button>)}</div></fieldset>
           <label className="rating-comment-label" htmlFor="rating-comment">What would you like others to know?<textarea id="rating-comment" value={comment} onChange={(event) => { setComment(event.target.value.slice(0, 200)); setError(''); }} maxLength={200} placeholder="Share a little about the work and your experience." data-testid="input-rating-comment" /></label>
@@ -582,17 +628,20 @@ function RatingState({ title, text, testId, action }: { title: string; text: str
 
 function Router() {
   const [location] = useLocation();
-  return <RoutedErrorBoundary>
-    {location !== '/admin' && location !== '/rate' && <Header />}
-    <Switch>
-      <Route path="/" component={Directory} />
-      <Route path="/registro" component={Registration} />
-      <Route path="/rate" component={PrivateRating} />
-      <Route path="/my-requests" component={MyRequests} />
-      <Route path="/admin" component={AdminRoute} />
-      <Route component={NotFound} />
-    </Switch>
-  </RoutedErrorBoundary>;
+  const [tradeFilter, setTradeFilter] = useState<TradeFilter>('All');
+  return <TradeFilterContext.Provider value={{ tradeFilter, setTradeFilter }}>
+    <RoutedErrorBoundary>
+      {location !== '/admin' && location !== '/rate' && <Header />}
+      <Switch>
+        <Route path="/" component={Directory} />
+        <Route path="/registro" component={Registration} />
+        <Route path="/rate" component={PrivateRating} />
+        <Route path="/my-requests" component={MyRequests} />
+        <Route path="/admin" component={AdminRoute} />
+        <Route component={NotFound} />
+      </Switch>
+    </RoutedErrorBoundary>
+  </TradeFilterContext.Provider>;
 }
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {

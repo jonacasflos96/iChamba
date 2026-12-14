@@ -1,6 +1,7 @@
 import { useGetAdminSummary, useListAdminQuoteRequests, useListAdminTechnicians } from '@workspace/api-client-react';
 import type { AdminQuoteRequest, AdminTechnician } from '@workspace/api-client-react';
 import { AlertCircle, Download, RefreshCw, Star } from 'lucide-react';
+import { displayTrade } from './trades';
 
 const technicianStatuses = [
   { value: 'Pending', label: 'Pending', tone: 'pending' },
@@ -43,7 +44,7 @@ function exportTechnicians(technicians: AdminTechnician[]) {
   const rows = technicians.map((technician) => [
     technician.id,
     technician.firstName,
-    technician.trade,
+    displayTrade(technician.trade),
     technician.zone,
     technician.whatsappPhone,
     technician.yearsExperience,
@@ -61,7 +62,7 @@ function exportRequests(requests: AdminQuoteRequest[]) {
     request.id,
     request.technicianId,
     request.technicianFirstName,
-    request.technicianTrade,
+    displayTrade(request.technicianTrade),
     request.clientFirstName,
     request.zone,
     request.repairDescription,

@@ -78,7 +78,7 @@ export const listTechniciansResponseRecentCommentsMax = 3;
 export const ListTechniciansResponseItem = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
-  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string(),
   "yearsExperience": zod.int(),
   "startingPriceMxn": zod.int(),
@@ -123,7 +123,7 @@ export const createTechnicianBodyDescriptionMax = 280;
 
 export const CreateTechnicianBody = zod.object({
   "firstName": zod.string().min(createTechnicianBodyFirstNameMin).max(createTechnicianBodyFirstNameMax),
-  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string().min(createTechnicianBodyZoneMin).max(createTechnicianBodyZoneMax),
   "whatsappPhone": zod.string().min(createTechnicianBodyWhatsappPhoneMin).max(createTechnicianBodyWhatsappPhoneMax).regex(createTechnicianBodyWhatsappPhoneRegExp),
   "yearsExperience": zod.int().min(createTechnicianBodyYearsExperienceMin).max(createTechnicianBodyYearsExperienceMax),
@@ -134,7 +134,7 @@ export const CreateTechnicianBody = zod.object({
 export const CreateTechnicianResponse = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
-  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string(),
   "yearsExperience": zod.int(),
   "startingPriceMxn": zod.int(),
@@ -150,7 +150,7 @@ export const CreateTechnicianResponse = zod.object({
 export const ListAdminTechniciansResponseItem = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
-  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string(),
   "whatsappPhone": zod.string(),
   "yearsExperience": zod.int(),
@@ -187,7 +187,7 @@ export const GetAdminSummaryResponse = zod.object({
 })),
   "averageRating": zod.number().min(getAdminSummaryResponseAverageRatingMin).max(getAdminSummaryResponseAverageRatingMax).nullable(),
   "verifiedTechniciansByTrade": zod.array(zod.object({
-  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "count": zod.int().min(getAdminSummaryResponseVerifiedTechniciansByTradeItemCountMin)
 }))
 })
@@ -207,7 +207,7 @@ export const UpdateTechnicianStatusBody = zod.object({
 export const UpdateTechnicianStatusResponse = zod.object({
   "id": zod.int(),
   "firstName": zod.string(),
-  "trade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "trade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "zone": zod.string(),
   "whatsappPhone": zod.string(),
   "yearsExperience": zod.int(),
@@ -232,7 +232,7 @@ export const ListMyQuoteRequestsResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "technicianFirstName": zod.string(),
-  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "technicianTrade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "technicianWhatsappPhone": zod.string().nullable()
 }))
 export const ListMyQuoteRequestsResponse = zod.array(ListMyQuoteRequestsResponseItem)
@@ -304,7 +304,7 @@ export const getRatingDetailsResponseRatingOneCommentMax = 200;
 export const GetRatingDetailsResponse = zod.object({
   "requestStatus": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
   "technicianFirstName": zod.string(),
-  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs']),
+  "technicianTrade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "preferredDate": zod.coerce.date(),
   "rating": zod.union([zod.object({
   "stars": zod.int().min(getRatingDetailsResponseRatingOneStarsMin).max(getRatingDetailsResponseRatingOneStarsMax),
@@ -367,7 +367,7 @@ export const ListAdminQuoteRequestsResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "technicianFirstName": zod.string(),
-  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'])
+  "technicianTrade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs'])
 }))
 export const ListAdminQuoteRequestsResponse = zod.array(ListAdminQuoteRequestsResponseItem)
 
@@ -394,7 +394,7 @@ export const UpdateQuoteRequestStatusResponse = zod.object({
   "createdAt": zod.coerce.date()
 }).and(zod.object({
   "technicianFirstName": zod.string(),
-  "technicianTrade": zod.enum(['Masonry', 'Plumbing', 'Electrical', 'Painting', 'Carpentry', 'General repairs'])
+  "technicianTrade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs'])
 }))
 
 

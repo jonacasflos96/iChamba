@@ -18,6 +18,7 @@ import {
 import type { AdminQuoteRequest, AdminTechnician, QuoteRequestStatus, TechnicianStatus } from '@workspace/api-client-react';
 import { Link } from 'wouter';
 import BrandLogo from '@/components/brand-logo';
+import { displayTrade } from './trades';
 import AdminOverview from './AdminOverview';
 
 const technicianStatuses: TechnicianStatus[] = ['Pending', 'Verified', 'Suspended'];
@@ -54,7 +55,7 @@ function TechTile({ tech, pending, index, status }: { tech: AdminTechnician; pen
   return <article ref={ref} className={`admin-tech-tile ${isDragging ? 'dragging' : ''}`} data-testid={`admin-technician-${tech.id}`}>
     <div className="tile-heading">
       <span className="tile-avatar">{tech.firstName.slice(0, 1).toUpperCase()}</span>
-      <span className="tile-person"><strong>{tech.firstName}</strong><small>{tech.trade}</small></span>
+      <span className="tile-person"><strong>{tech.firstName}</strong><small>{displayTrade(tech.trade)}</small></span>
       <button ref={handleRef} className="drag-handle" type="button" aria-label={`Drag ${tech.firstName}`} title="Drag to change status"><GripVertical size={17} /></button>
     </div>
     <p className="tile-zone"><MapPin size={13} />{tech.zone}</p>
@@ -161,7 +162,7 @@ function RequestRow({ request, busy, onChange }: { request: AdminQuoteRequest; b
     <div className="request-main">
       <div className="request-avatar">{request.clientFirstName.slice(0, 1).toUpperCase()}</div>
       <div className="request-copy"><div className="request-title-line"><h3>{request.clientFirstName}</h3><span className={statusTone(request.status)}>{request.status}</span></div>
-        <p className="request-tech">For <strong>{request.technicianFirstName}</strong><span className="request-separator">·</span>{request.technicianTrade}</p>
+        <p className="request-tech">For <strong>{request.technicianFirstName}</strong><span className="request-separator">·</span>{displayTrade(request.technicianTrade)}</p>
         <p className="request-description">{request.repairDescription}</p>
         <div className="request-details"><span><MapPin size={13} />{request.zone}</span><span><CalendarDays size={13} />Preferred {dateLabel(request.preferredDate)}</span><span>Received {dateLabel(request.createdAt)}</span></div>
       </div>
