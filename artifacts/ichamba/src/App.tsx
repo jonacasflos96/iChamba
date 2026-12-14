@@ -97,10 +97,10 @@ function Header() {
           <nav className="nav-actions" aria-label="Main navigation">
             <Link href="/" className="nav-link" onClick={() => setTradeFilter('All')} data-testid="link-directory">Find a technician</Link>
             {auth.isAuthenticated ? <>
-              {role === 'client' && <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>}
+              {(role === 'client' || role === 'technician') && <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>}
               {role === 'technician' && <>
                 <Link href="/my-profile" className="nav-link" data-testid="link-my-profile">My profile</Link>
-                <Link href="/my-jobs" className="nav-link" data-testid="link-my-jobs">My jobs</Link>
+                <Link href="/my-jobs" className="nav-link" data-testid="link-my-jobs">Jobs for me</Link>
               </>}
               <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
             </> : <>
@@ -336,8 +336,11 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
   const [error, setError] = useState('');
   const mutation = useCreateQuoteRequest();
   const queryClient = useQueryClient();
+  const ownProfile = useGetMyTechnicianProfile({
+    query: { enabled: auth.user?.role === 'technician' && !technician.isDemo, staleTime: 30_000 },
+  });
   if (technician.isDemo) return <button type="button" className="quote-button demo-request-disabled" disabled data-testid={`button-request-quote-${technician.id}`}>Demo profile · sample only</button>;
-  if (auth.isAuthenticated && auth.user?.role !== 'client') return null;
+  if (auth.isLoading || (auth.user?.role === 'technician' && (!ownProfile.data || ownProfile.data.profile?.id === technician.id))) return null;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -607,8 +610,8 @@ function Directory() {
           <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Clear profiles. No pricing surprises.</span></div>
         </div>
       </section>
-      <HowItWorks />
-      <WhyJoinSection />
+      <HowItWorks clientOnly={auth.user?.role === 'client'} />
+      {auth.user?.role !== 'client' && <WhyJoinSection />}
       <CategoryNav />
       <section className="filters" aria-label="Technician filters">
         <label className="search-box">
@@ -637,8 +640,8 @@ function Directory() {
         <div className="state-panel">
           <span className="state-icon"><Wrench size={20} /></span>
           <h2>We’re just getting started in your area</h2>
-          <p>No profiles have been published yet. If you do home repairs, you can be one of the first to join.</p>
-          <Link href="/registro" className="nav-cta" data-testid="link-empty-register">Create my profile</Link>
+          <p>No profiles have been published yet.{auth.user?.role !== 'client' && ' If you do home repairs, you can be one of the first to join.'}</p>
+          {auth.user?.role !== 'client' && <Link href="/registro" className="nav-cta" data-testid="link-empty-register">Create my profile</Link>}
         </div>
       ) : sorted.length === 0 ? (
         <div className="state-panel">
@@ -760,6 +763,7 @@ function Registration() {
         await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey() });
       } else {
         await createTechnician.mutateAsync({ data: input });
+        await queryClient.invalidateQueries({ queryKey: getGetMyTechnicianProfileQueryKey(), refetchType: "none" });
       }
       await queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() });
       setFinished(true);
@@ -787,7 +791,7 @@ function Registration() {
       <h1>Thank you, {values.firstName.trim()}.</h1>
        <p>{editing ? 'Your technician profile has been updated.' : 'Your profile is registered. Soon, someone nearby can find you for the job they need help with.'}</p>
       <div className="success-actions">
-         <Link href={editing ? '/my-jobs' : '/'} data-testid="link-thank-you-directory">{editing ? 'View my jobs' : 'View the directory'}</Link>
+         <Link href={editing ? '/my-jobs' : '/'} data-testid="link-thank-you-directory">{editing ? 'View jobs for me' : 'View the directory'}</Link>
         <Link href="/" className="secondary" data-testid="link-thank-you-home">Back to home</Link>
       </div>
     </div>
@@ -890,7 +894,7 @@ function MyRequests() {
   const auth = useAuth();
   const query = useListMyQuoteRequests({
     query: {
-      enabled: auth.isAuthenticated && auth.user?.role === 'client',
+      enabled: auth.isAuthenticated && auth.user?.role != null,
       refetchInterval: 30_000,
     },
   });
@@ -901,12 +905,6 @@ function MyRequests() {
     text="Your quote requests and private feedback links are available only to the account that created them."
     returnTo="/my-requests"
   />;
-  if (auth.user?.role !== 'client') return <main className="auth-page"><section className="auth-card" role="alert">
-    <BrandLogo className="auth-brand-logo" /><div className="auth-icon"><CircleAlert size={20} /></div>
-    <p className="eyebrow">Client accounts only</p><h1>Your requests belong here</h1>
-    <p>Technician accounts can review incoming quote requests from My jobs.</p><Link className="auth-back-link" href="/my-jobs">Go to My jobs</Link>
-  </section></main>;
-
   return <main className="directory my-requests-page">
     <section className="my-requests-heading">
       <div><p className="eyebrow">YOUR REPAIRS</p><h1>My requests</h1><p>Track each conversation and reach your technician when the quote is accepted.</p></div>
@@ -1010,7 +1008,7 @@ function MyJobs() {
 
   return <main className="directory my-requests-page">
     <section className="my-requests-heading">
-      <div><p className="eyebrow">INCOMING WORK</p><h1>My jobs</h1><p>Review quote requests sent to your technician profile and update each job’s status.</p></div>
+      <div><p className="eyebrow">INCOMING WORK</p><h1>Jobs for me</h1><p>Review quote requests sent to your technician profile and update each job’s status.</p></div>
       <Link href="/my-profile" className="nav-cta">Edit my profile</Link>
     </section>
     {error && <p className="quote-error" role="alert">{error}</p>}
@@ -1040,7 +1038,7 @@ function PrivateRating() {
   const hasToken = token.length >= 40 && token.length <= 60;
   const returnTo = `${window.location.pathname}${window.location.search}`;
   const query = useGetRatingDetails({ token: hasToken ? token : '' }, {
-    query: { enabled: hasToken && auth.isAuthenticated && auth.user?.role === 'client', queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
+    query: { enabled: hasToken && auth.isAuthenticated && auth.user?.role != null, queryKey: getGetRatingDetailsQueryKey({ token: hasToken ? token : '' }), retry: 1 },
   });
   const submitRating = useSubmitRating();
   const [stars, setStars] = useState(0);
@@ -1063,7 +1061,6 @@ function PrivateRating() {
 
   if (auth.isLoading) return <main className="rating-page"><BrandLogo className="rating-brand-logo" /><section className="rating-card" role="status"><div className="rating-lock"><LockKeyhole size={19} /></div><RatingState title="Checking your sign-in" text="Your private rating is available to the account that made the request." testId="rating-auth-loading" /></section></main>;
   if (!auth.isAuthenticated) return <SignInGate title="Sign in to continue" text="Only the client who made this request can view or submit its rating." returnTo={returnTo} />;
-  if (auth.user?.role !== 'client') return <main className="rating-page"><BrandLogo className="rating-brand-logo" /><section className="rating-card" role="alert"><RatingState title="Client accounts only" text="Technicians cannot rate their own work." testId="rating-client-only" action={<Link className="auth-back-link" href="/my-jobs">Go to My jobs</Link>} /></section></main>;
 
   return <main className="rating-page">
     <BrandLogo className="rating-brand-logo" />
@@ -1124,7 +1121,7 @@ function AccountRoleSelection({ returnTo }: { returnTo: string }) {
       }
       await auth.refreshUser();
       const target = role === 'technician'
-        ? (['/', '/my-requests', '/my-jobs'].includes(returnTo) ? '/my-profile' : returnTo)
+        ? (['/', '/my-jobs'].includes(returnTo) ? '/my-profile' : returnTo)
         : (['/registro', '/my-profile', '/my-jobs'].includes(returnTo) ? '/' : returnTo);
       setLocation(target);
     } catch (error) {
@@ -1148,7 +1145,7 @@ function AccountRoleSelection({ returnTo }: { returnTo: string }) {
         </button>
         <button type="button" className="role-option" disabled={saving !== null} onClick={() => void choose('technician')} data-testid="button-role-technician">
           <span className="role-option-title">I offer my services</span>
-          <span>Create your profile and manage incoming job requests.</span>
+          <span>Offer your services, manage incoming jobs, and hire other technicians.</span>
           {saving === 'technician' && <small>Saving…</small>}
         </button>
       </div>

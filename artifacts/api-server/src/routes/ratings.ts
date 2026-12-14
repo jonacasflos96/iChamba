@@ -21,8 +21,8 @@ router.get("/ratings", async (req, res): Promise<void> => {
     res.status(401).json({ error: "Sign-in is required to access this rating." });
     return;
   }
-  if (req.user.role !== "client") {
-    res.status(403).json({ error: "Only client accounts can view a rating." });
+  if (req.user.role !== "client" && req.user.role !== "technician") {
+    res.status(403).json({ error: "Choose an account type to view a rating." });
     return;
   }
   const query = GetRatingDetailsQueryParams.safeParse(req.query);
@@ -78,8 +78,8 @@ router.post("/ratings", async (req, res): Promise<void> => {
     res.status(401).json({ error: "Sign-in is required to submit a rating." });
     return;
   }
-  if (req.user.role !== "client") {
-    res.status(403).json({ error: "Only client accounts can submit a rating." });
+  if (req.user.role !== "client" && req.user.role !== "technician") {
+    res.status(403).json({ error: "Choose an account type to submit a rating." });
     return;
   }
   const query = SubmitRatingQueryParams.safeParse(req.query);

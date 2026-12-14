@@ -15,8 +15,8 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     res.status(401).json({ error: "Sign-in is required to request a quote." });
     return;
   }
-  if (req.user.role !== "client") {
-    res.status(403).json({ error: "Only client accounts can request a quote." });
+  if (req.user.role !== "client" && req.user.role !== "technician") {
+    res.status(403).json({ error: "Choose an account type to request a quote." });
     return;
   }
   const params = CreateQuoteRequestParams.safeParse(req.params);
@@ -85,9 +85,9 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
   const [created] = await db
     .insert(quoteRequestsTable)
     .values({
+      ...parsed.data,
       technicianId: technician.id,
       clientId: req.user.id,
-      ...parsed.data,
       preferredDate: parsed.data.preferredDate.toISOString().slice(0, 10),
       ratingTokenHash,
     })

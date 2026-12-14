@@ -92,6 +92,7 @@
 .auth-brand-logo { display:block; width:156px; height:auto; max-height:52px; margin:0 auto 20px; object-fit:contain; mix-blend-mode:multiply; }
 .rating-brand-logo { display:block; width:160px; height:auto; max-height:54px; margin:0 auto 20px; object-fit:contain; mix-blend-mode:multiply; }
 .nav-actions { display:flex; gap:26px; align-items:center; }
+.nav-actions:has([data-testid="link-my-jobs"]) { flex-wrap:wrap; justify-content:flex-end; row-gap:8px; }
 .nav-link { text-decoration:none; color:#31453a; font-size:14px; font-weight:500; }
 .nav-link:hover { color:#1b583d; }
 .nav-auth-button { display:inline-flex; align-items:center; gap:6px; padding:0; border:0; background:transparent; cursor:pointer; }

@@ -10,8 +10,8 @@ router.get("/my/quote-requests", async (req, res): Promise<void> => {
     res.status(401).json({ error: "Sign-in is required to view your requests." });
     return;
   }
-  if (req.user.role !== "client") {
-    res.status(403).json({ error: "Only client accounts can view their quote requests." });
+  if (req.user.role !== "client" && req.user.role !== "technician") {
+    res.status(403).json({ error: "Choose an account type to view your quote requests." });
     return;
   }
 
@@ -48,8 +48,8 @@ router.post("/my/quote-requests/:id/rating", async (req, res): Promise<void> => 
     res.status(401).json({ error: "Sign-in is required to rate a completed job." });
     return;
   }
-  if (req.user.role !== "client") {
-    res.status(403).json({ error: "Only client accounts can rate completed jobs." });
+  if (req.user.role !== "client" && req.user.role !== "technician") {
+    res.status(403).json({ error: "Choose an account type to rate completed jobs." });
     return;
   }
 

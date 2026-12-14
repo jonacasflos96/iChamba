@@ -61,8 +61,9 @@ const technicianSteps = [
   },
 ];
 
-export default function HowItWorks() {
-  const [offering, setOffering] = useState(false);
+export default function HowItWorks({ clientOnly }: { clientOnly: boolean }) {
+  const [showOffer, setOffering] = useState(false);
+  const offering = !clientOnly && showOffer;
   const steps = offering ? technicianSteps : clientSteps;
   return <section className="how-it-works" aria-labelledby="how-it-works-heading" data-testid="section-how-it-works">
     <header>
@@ -70,10 +71,10 @@ export default function HowItWorks() {
         <h2 id="how-it-works-heading">How iChamba works</h2>
         <p>From a leaking tap to a job well done, in three steps and with the price agreed before anyone rings your bell.</p>
       </div>
-      <div className="how-toggle" role="group" aria-label="Choose how to use iChamba">
+      {!clientOnly && <div className="how-toggle" role="group" aria-label="Choose how to use iChamba">
         <button type="button" aria-pressed={!offering} onClick={() => setOffering(false)}>I need a technician</button>
         <button type="button" aria-pressed={offering} onClick={() => setOffering(true)}>I offer my services</button>
-      </div>
+      </div>}
     </header>
     <ol aria-live="polite">
       {steps.map(({title, text, screen}, i) => <li key={title} data-testid={`how-step-${i+1}`}>
