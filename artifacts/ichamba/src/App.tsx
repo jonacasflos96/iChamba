@@ -1,3 +1,6 @@
+import { DemoLink, DemoNotice } from './DemoNotice';
+import { InboxLink, Messages, MessageButton } from './Messages';
+import { BookingActions } from './BookingActions';
 import { BookingPrompt, CompleteClientProfile } from './BookingAccount';
 import { createPortal } from 'react-dom';
 import HowItWorks from "./HowItWorks";
@@ -5,13 +8,11 @@ import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useState
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Briefcase, Check, ChevronLeft, ChevronRight, CircleAlert, Euro, HeartHandshake, MapPin, Search, ShieldCheck, Sparkles, Tag, Wrench, X, CalendarDays, Send, Star, Copy, LockKeyhole, Clock3, LogIn, LogOut, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import {
+  getListConversationsQueryKey,
   getHealthCheckQueryKey,
   getGetRatingDetailsQueryKey,
   getGetMyTechnicianProfileQueryKey,
   getListMyQuoteRequestsQueryKey,
-  getListMyJobsQueryKey,
-  getGetAdminSummaryQueryKey,
-  getListAdminQuoteRequestsQueryKey,
   getListTechniciansQueryKey,
   useGetMyTechnicianProfile,
   useListMyJobs,
@@ -24,10 +25,9 @@ import {
   useListTestimonials,
   useListMyQuoteRequests,
   useSubmitRating,
-  useUpdateMyJobStatus,
   useUpdateMyTechnicianProfile,
 } from '@workspace/api-client-react';
-import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, RatingRecord, MyQuoteRequest, TechnicianJob, TechnicianJobStatusUpdateStatus } from '@workspace/api-client-react';
+import type { Technician, TechnicianInput, Trade, QuoteRequestInput, RatingInput, RatingRecord, MyQuoteRequest, TechnicianJob } from '@workspace/api-client-react';
 import { AuthProvider, useAuth } from '@workspace/replit-auth-web';
 import BrandLogo from '@/components/brand-logo';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -101,9 +101,11 @@ function Header() {
             {auth.isAuthenticated ? <>
               {!role && <Link href="/account" className="nav-link">Finish sign up</Link>}
               {(role === 'client' || role === 'technician') && <Link href="/my-requests" className="nav-link" data-testid="link-my-requests">My requests</Link>}
+              {role && <InboxLink />}
+              {auth.user?.username?.trim().toLowerCase() === 'jonathanfloresc' && <DemoLink />}
               {role === 'technician' && <>
                 <Link href="/my-profile" className="nav-link" data-testid="link-my-profile">My profile</Link>
-                <Link href="/my-jobs" className="nav-link" data-testid="link-my-jobs">Jobs for me</Link>
+                <Link href="/bookings" className="nav-link" data-testid="link-my-jobs">Bookings</Link>
               </>}
               <button type="button" className="nav-link nav-auth-button" onClick={() => auth.logout(location)} data-testid="button-sign-out"><LogOut size={14} /> Sign out</button>
             </> : <>
@@ -325,13 +327,13 @@ function TechnicianProfileDialog({ technician, onClose }: { technician: Technici
         </div> : <p className="no-ratings">No customer feedback yet.</p>}
       </div>
       <div className="profile-dialog-footer">
-        <QuoteRequestButton technician={technician} />
+        <QuoteRequestButton technician={technician} showMessage />
       </div>
     </section>
   </div>;
 }
 
-function QuoteRequestButton({ technician, resume = false }: { technician: Technician; resume?: boolean }) {
+function QuoteRequestButton({ technician, resume = false, showMessage = false }: { technician: Technician; resume?: boolean; showMessage?: boolean }) {
   const auth = useAuth();
   const [, navigate] = useLocation();
   const [open, setOpen] = useState(resume);
@@ -342,9 +344,8 @@ function QuoteRequestButton({ technician, resume = false }: { technician: Techni
   const mutation = useCreateQuoteRequest();
   const queryClient = useQueryClient();
   const ownProfile = useGetMyTechnicianProfile({
-    query: { enabled: auth.user?.role === 'technician' && !technician.isDemo, staleTime: 30_000 },
+    query: { enabled: auth.user?.role === 'technician', staleTime: 30_000 },
   });
-  if (technician.isDemo) return <button type="button" className="quote-button demo-request-disabled" disabled data-testid={`button-request-quote-${technician.id}`}>Demo profile · sample only</button>;
   if (auth.isLoading || (auth.user?.role === 'technician' && (ownProfile.isLoading || ownProfile.data?.profile?.id === technician.id))) return null;
   const ready = auth.user?.role === 'client' ? !!auth.user.firstName?.trim() :
     auth.user?.role === 'technician' && !!ownProfile.data?.profile;
@@ -355,6 +356,7 @@ function QuoteRequestButton({ technician, resume = false }: { technician: Techni
       clientFirstName: String(form.get('clientFirstName') ?? '').trim(),
       zone: String(form.get('zone') ?? '').trim(),
       repairDescription: String(form.get('repairDescription') ?? '').trim(),
+      preferredTime: String(form.get('preferredTime') || '') || undefined,
       preferredDate: String(form.get('preferredDate') ?? ''),
     };
     if (input.clientFirstName.length < 2) {
@@ -381,6 +383,7 @@ function QuoteRequestButton({ technician, resume = false }: { technician: Techni
     try {
       const created = await mutation.mutateAsync({ id: technician.id, data: input });
       await queryClient.invalidateQueries({ queryKey: getListMyQuoteRequestsQueryKey() });
+      void queryClient.invalidateQueries({queryKey:getListConversationsQueryKey()});
       setRatingToken(created.ratingToken);
       setSuccess(true);
     } catch (error) {
@@ -391,16 +394,19 @@ function QuoteRequestButton({ technician, resume = false }: { technician: Techni
       {!resume && <button type="button" className="quote-button" onClick={() => {
         setOpen(true); setSuccess(false); setError('');
       }} data-testid={`button-request-quote-${technician.id}`}>Request a quote <ChevronRight size={15} /></button>}
+    {showMessage && ready && <MessageButton technicianId={technician.id} />}
     {open && (!ready ? <BookingPrompt technicianId={technician.id} close={close} /> : createPortal(<div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section className="quote-dialog" role="dialog" aria-modal="true" aria-labelledby={`quote-title-${technician.id}`}>
         <button className="quote-close" type="button" aria-label="Close request form" onClick={close} data-testid={`button-close-quote-${technician.id}`}><X size={18} /></button>
         {success ? <div className="quote-success"><span className="quote-success-icon"><Check size={24} /></span><p className="eyebrow">Request sent</p><h2 id={`quote-title-${technician.id}`}>Thanks. {technician.firstName} has your details.</h2><p>Your request is clear and on its way. You can expect a reply about your repair soon.</p><div className="private-link-note"><LockKeyhole size={16} /><span>This private link is for your feedback after the work is complete. Save it somewhere safe for later.</span></div><div className="rating-link-box" data-testid={`rating-link-${technician.id}`}><a href={privateRatingUrl(ratingToken)} data-testid={`link-private-rating-${technician.id}`}>{privateRatingUrl(ratingToken)}</a><button type="button" aria-label="Copy private rating link" onClick={() => void navigator.clipboard?.writeText(privateRatingUrl(ratingToken))} data-testid={`button-copy-rating-link-${technician.id}`}><Copy size={15} /> Copy</button></div><button type="button" className="quote-submit" onClick={close}>Done</button></div> :
         <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{displayTrade(technician.trade)} · {technician.zone}</p>
           <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
+            {technician.isDemo && <DemoNotice />}
             <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
             <label>Your area or neighborhood<input name="zone" required minLength={3} maxLength={120} placeholder="e.g. Thabor" data-testid={`input-quote-zone-${technician.id}`} /></label>
             <label>What needs fixing?<textarea name="repairDescription" required maxLength={280} placeholder="Share a few details so the technician can understand the job." data-testid={`input-quote-description-${technician.id}`} /></label>
             <label>Preferred date<span className="date-input-wrap"><CalendarDays size={16} /><input name="preferredDate" type="date" required data-testid={`input-quote-date-${technician.id}`} /></span></label>
+            <label>Preferred time (optional)<input name="preferredTime" type="time" /></label>
             {error && <p className="quote-error" role="alert">{error}</p>}
             {mutation.isError && !error && <p className="quote-error" role="alert">Something went wrong. Please try again.</p>}
             <button type="submit" className="quote-submit" disabled={mutation.isPending} data-testid={`button-submit-quote-${technician.id}`}><Send size={15} />{mutation.isPending ? 'Sending request…' : 'Send request'}</button>
@@ -725,7 +731,7 @@ function ResumeRequest({ id }: { id: number }) {
   if (auth.isLoading || directory.isLoading || own.isLoading) return <main className="auth-page" role="status">Loading request…</main>;
   if (directory.isError || (auth.user?.role === 'technician' && own.isError)) return <main className="auth-page"><button className="retry-button" onClick={() => window.location.reload()}>Could not load request. Try again</button></main>;
   const technician = directory.data?.find(person => person.id === id);
-  if (!technician || technician.isDemo || own.data?.profile?.id === id) return <main className="auth-page"><section className="auth-card">
+  if (!technician || own.data?.profile?.id === id) return <main className="auth-page"><section className="auth-card">
     <h1>{own.data?.profile?.id === id ? 'You cannot request your own services.' : 'This technician is unavailable.'}</h1>
     <Link className="auth-back-link" href="/">View the directory</Link>
   </section></main>;
@@ -818,7 +824,7 @@ function Registration({ resumeBooking = false }: { resumeBooking?: boolean } = {
       <h1>Thank you, {values.firstName.trim()}.</h1>
        <p>{editing ? 'Your technician profile has been updated.' : 'Your profile is registered. Soon, someone nearby can find you for the job they need help with.'}</p>
       <div className="success-actions">
-         <Link href={editing ? '/my-jobs' : '/'} data-testid="link-thank-you-directory">{editing ? 'View jobs for me' : 'View the directory'}</Link>
+         <Link href={editing ? '/bookings' : '/'} data-testid="link-thank-you-directory">{editing ? 'View bookings' : 'View the directory'}</Link>
         <Link href="/" className="secondary" data-testid="link-thank-you-home">Back to home</Link>
       </div>
     </div>
@@ -922,7 +928,7 @@ function MyRequests() {
   const query = useListMyQuoteRequests({
     query: {
       enabled: auth.isAuthenticated && auth.user?.role != null,
-      refetchInterval: 30_000,
+      refetchInterval: 10_000,
     },
   });
 
@@ -943,11 +949,12 @@ function MyRequests() {
       <div className="my-request-list">
         {query.data.map((request: MyQuoteRequest) => <article className="my-request-card" key={request.id} data-testid={`my-request-${request.id}`}>
           <div className="my-request-top">
-            <div><p className="eyebrow">{displayTrade(request.technicianTrade)}</p><h2>{request.technicianFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {request.zone}</p></div>
+            <div><p className="eyebrow">{request.service || displayTrade(request.technicianTrade)} · #{request.id}</p><h2>{request.technicianFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {request.zone}</p></div>
             <span className={statusPillClass(request.status)}>{request.status}</span>
           </div>
           <p className="my-request-description">{request.repairDescription}</p>
-          <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(request.preferredDate)}</span><span>Sent {dateLabel(request.createdAt)}</span></div>
+          <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(request.preferredDate)}{request.preferredTime ? ` at ${request.preferredTime}` : ' · Flexible time'}</span><span>Sent {dateLabel(request.createdAt)}</span></div>
+          <BookingActions job={request} />
           {request.status === 'Completed' && (request.hasRating
             ? <p className="rating-saved-note"><Star size={14} fill="currentColor" /> You rated this completed job.</p>
             : <RequestRatingForm requestId={request.id} onComplete={() => void query.refetch()} />)}
@@ -999,34 +1006,11 @@ function MyJobs() {
   const query = useListMyJobs({
     query: {
       enabled: auth.isAuthenticated && auth.user?.role === 'technician',
-      refetchInterval: 30_000,
+      refetchInterval: 10_000,
     },
   });
-  const update = useUpdateMyJobStatus();
-  const queryClient = useQueryClient();
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [error, setError] = useState('');
-  const setStatus = async (id: number, status: TechnicianJobStatusUpdateStatus) => {
-    setBusyId(id);
-    setError('');
-    try {
-      await update.mutateAsync({ id, data: { status } });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: getListMyJobsQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: getListMyQuoteRequestsQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() }),
-      ]);
-    } catch (error) {
-      setError(serverValidationMessage(error, 'The job status could not be saved. Please try again.'));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   if (auth.isLoading) return <main className="auth-page"><section className="auth-card" role="status">Checking your sign-in…</section></main>;
-  if (!auth.isAuthenticated) return <SignInGate title="Sign in to view your jobs" text="Incoming quote requests are available only to the technician account that owns the profile." returnTo="/my-jobs" />;
+  if (!auth.isAuthenticated) return <SignInGate title="Sign in to view your jobs" text="Incoming quote requests are available only to the technician account that owns the profile." returnTo="/bookings" />;
   if (auth.user?.role !== 'technician') return <main className="auth-page"><section className="auth-card" role="alert">
     <BrandLogo className="auth-brand-logo" /><div className="auth-icon"><CircleAlert size={20} /></div>
     <p className="eyebrow">Technician accounts only</p><h1>Incoming jobs are for technicians</h1>
@@ -1035,26 +1019,20 @@ function MyJobs() {
 
   return <main className="directory my-requests-page">
     <section className="my-requests-heading">
-      <div><p className="eyebrow">INCOMING WORK</p><h1>Jobs for me</h1><p>Review quote requests sent to your technician profile and update each job’s status.</p></div>
+      <div><p className="eyebrow">INCOMING WORK</p><h1>Bookings</h1><p>Review quote requests sent to your technician profile and update each job’s status.</p></div>
       <Link href="/my-profile" className="nav-cta">Edit my profile</Link>
     </section>
-    {error && <p className="quote-error" role="alert">{error}</p>}
     {query.isLoading ? <div className="my-request-state" role="status">Loading incoming requests…</div> :
       query.isError ? <div className="my-request-state" role="alert"><CircleAlert size={20} /><p>Your incoming requests could not load.</p><button type="button" className="retry-button" onClick={() => void query.refetch()}><RefreshCw size={15} /> Try again</button></div> :
       !query.data?.length ? <div className="my-request-state"><CalendarDays size={20} /><h2>No incoming requests yet</h2><p>When a client requests a quote from your verified profile, it will appear here.</p><Link href="/my-profile" className="nav-cta">View my profile</Link></div> :
       <div className="my-request-list">{query.data.map((job: TechnicianJob) => <article className="my-request-card" key={job.id} data-testid={`my-job-${job.id}`}>
         <div className="my-request-top">
-          <div><p className="eyebrow">QUOTE REQUEST</p><h2>{job.clientFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {job.zone}</p></div>
+          <div><p className="eyebrow">{job.service || 'Booking'} · #{job.id}</p><h2>{job.clientFirstName}</h2><p className="my-request-zone"><MapPin size={13} /> {job.zone}</p></div>
           <span className={statusPillClass(job.status)}>{job.status}</span>
         </div>
         <p className="my-request-description">{job.repairDescription}</p>
-        <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(job.preferredDate)}</span><span>Received {dateLabel(job.createdAt)}</span></div>
-        <label className="job-status-control"><span>Update job status</span>
-          <select value={job.status} disabled={busyId === job.id} onChange={(event) => void setStatus(job.id, event.target.value as TechnicianJobStatusUpdateStatus)} data-testid={`select-my-job-status-${job.id}`}>
-            {job.status === 'New' && <option value="New" disabled>New</option>}
-            <option value="Quoted">Quoted</option><option value="Accepted">Accepted</option><option value="Completed">Completed</option>
-          </select>
-        </label>
+        <div className="my-request-details"><span><CalendarDays size={13} /> Preferred {dateLabel(job.preferredDate)}{job.preferredTime ? ` at ${job.preferredTime}` : ' · Flexible time'}</span><span>Received {dateLabel(job.createdAt)}</span></div>
+        <BookingActions job={job} incoming />
       </article>)}</div>}
   </main>;
 }
@@ -1149,7 +1127,7 @@ function AccountRoleSelection({ returnTo }: { returnTo: string }) {
       await auth.refreshUser();
       const target = returnTo === '/account' ? (role === 'technician' ? '/my-profile' : '/') : role === 'technician'
         ? (['/', '/my-jobs'].includes(returnTo) ? '/my-profile' : returnTo)
-        : (['/registro', '/my-profile', '/my-jobs'].includes(returnTo) ? '/' : returnTo);
+        : (['/registro', '/my-profile', '/my-jobs', '/bookings'].includes(returnTo) ? '/' : returnTo);
       setLocation(target);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Your account type could not be saved. Please try again.');
@@ -1199,7 +1177,9 @@ function Router() {
         <Route path="/my-profile"><Registration /></Route>
         <Route path="/rate" component={PrivateRating} />
         <Route path="/my-requests" component={MyRequests} />
-        <Route path="/my-jobs" component={MyJobs} />
+        <Route path="/my-jobs"><Redirect to="/bookings" /></Route>
+        <Route path="/bookings" component={MyJobs} />
+        <Route path="/messages/:id?">{params => auth.isLoading ? null : auth.isAuthenticated ? <Messages id={params.id} /> : <SignInGate title="Sign in to view messages" text="Your conversations are private." returnTo={location} />}</Route>
         <Route path="/admin" component={AdminRoute} />
         <Route component={NotFound} />
       </Switch>

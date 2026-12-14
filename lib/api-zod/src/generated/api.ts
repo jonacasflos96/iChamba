@@ -260,7 +260,7 @@ export const GetAdminSummaryResponse = zod.object({
   "count": zod.int().min(getAdminSummaryResponseTechniciansByStatusItemCountMin)
 })),
   "requestsByStatus": zod.array(zod.object({
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "count": zod.int().min(getAdminSummaryResponseRequestsByStatusItemCountMin)
 })),
   "averageRating": zod.number().min(getAdminSummaryResponseAverageRatingMin).max(getAdminSummaryResponseAverageRatingMax).nullable(),
@@ -327,17 +327,292 @@ export const UpdateTechnicianStatusResponse = zod.object({
 })
 
 
+export const ListDemoConversationsResponseItem = zod.object({
+  "isDemo": zod.boolean().optional(),
+  "demoTechnician": zod.string().optional(),
+  "id": zod.string(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "bookingId": zod.int().nullable(),
+  "incoming": zod.boolean(),
+  "latest": zod.string().nullable(),
+  "unread": zod.int(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListDemoConversationsResponse = zod.array(ListDemoConversationsResponseItem)
+
+
+export const listDemoMessagesPathIdRegExp = new RegExp('^[bd][1-9][0-9]{0,9}$');
+
+
+export const ListDemoMessagesParams = zod.object({
+  "id": zod.coerce.string().regex(listDemoMessagesPathIdRegExp)
+})
+
+export const ListDemoMessagesResponseItem = zod.object({
+  "id": zod.int(),
+  "text": zod.string(),
+  "mine": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const ListDemoMessagesResponse = zod.array(ListDemoMessagesResponseItem)
+
+
+export const sendDemoMessagePathIdRegExp = new RegExp('^[bd][1-9][0-9]{0,9}$');
+
+
+export const SendDemoMessageParams = zod.object({
+  "id": zod.coerce.string().regex(sendDemoMessagePathIdRegExp)
+})
+
+export const sendDemoMessageBodyTextMin = 1;
+export const sendDemoMessageBodyTextMax = 2000;
+
+
+
+export const SendDemoMessageBody = zod.object({
+  "text": zod.string().min(sendDemoMessageBodyTextMin).max(sendDemoMessageBodyTextMax)
+})
+
+export const SendDemoMessageResponse = zod.object({
+  "id": zod.int(),
+  "text": zod.string(),
+  "mine": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const readDemoConversationPathIdRegExp = new RegExp('^[bd][1-9][0-9]{0,9}$');
+
+
+export const ReadDemoConversationParams = zod.object({
+  "id": zod.coerce.string().regex(readDemoConversationPathIdRegExp)
+})
+
+export const readDemoConversationBodyThroughMin = 1;
+
+
+
+export const ReadDemoConversationBody = zod.object({
+  "through": zod.int().min(readDemoConversationBodyThroughMin)
+})
+
+export const ReadDemoConversationResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
 /**
- * @summary List quote requests made by the signed-in client
+ * @summary List quote requests sent to the demo technician
  */
-export const ListMyQuoteRequestsResponseItem = zod.object({
+export const ListDemoJobsResponseItem = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
   "id": zod.int(),
   "technicianId": zod.int(),
   "clientFirstName": zod.string(),
   "zone": zod.string(),
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
+  "isDemo": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "clientFirstName": zod.string(),
+  "demoTechnician": zod.string().optional(),
+  "demoRead": zod.boolean().optional()
+}))
+export const ListDemoJobsResponse = zod.array(ListDemoJobsResponseItem)
+
+
+/**
+ * @summary Update a request sent to the demo technician
+ */
+export const UpdateDemoJobStatusParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateDemoJobStatusBodyPriceCentsMin = 1;
+export const updateDemoJobStatusBodyPriceCentsMax = 100000000;
+
+export const updateDemoJobStatusBodyProposedDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateDemoJobStatusBodyProposedTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+
+export const UpdateDemoJobStatusBody = zod.object({
+  "status": zod.enum(['Quoted', 'Accepted', 'Declined', 'Completed']),
+  "priceCents": zod.int().min(updateDemoJobStatusBodyPriceCentsMin).max(updateDemoJobStatusBodyPriceCentsMax).optional(),
+  "proposedDate": zod.string().regex(updateDemoJobStatusBodyProposedDateRegExp).optional(),
+  "proposedTime": zod.string().regex(updateDemoJobStatusBodyProposedTimeRegExp).optional()
+})
+
+export const UpdateDemoJobStatusResponse = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
+  "isDemo": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}).and(zod.object({
+  "clientFirstName": zod.string(),
+  "demoTechnician": zod.string().optional(),
+  "demoRead": zod.boolean().optional()
+}))
+
+
+export const readDemoJobsBodyThroughMin = 1;
+
+
+
+export const ReadDemoJobsBody = zod.object({
+  "through": zod.int().min(readDemoJobsBodyThroughMin)
+})
+
+export const ReadDemoJobsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const GetDemoUnreadResponse = zod.object({
+  "bookings": zod.int(),
+  "messages": zod.int()
+})
+
+
+export const ListConversationsResponseItem = zod.object({
+  "isDemo": zod.boolean().optional(),
+  "demoTechnician": zod.string().optional(),
+  "id": zod.string(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "bookingId": zod.int().nullable(),
+  "incoming": zod.boolean(),
+  "latest": zod.string().nullable(),
+  "unread": zod.int(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListConversationsResponse = zod.array(ListConversationsResponseItem)
+
+
+export const startConversationBodyTechnicianIdMin = 1;
+
+
+
+export const StartConversationBody = zod.object({
+  "technicianId": zod.int().min(startConversationBodyTechnicianIdMin)
+})
+
+export const StartConversationResponse = zod.object({
+  "id": zod.string()
+})
+
+
+export const listMessagesPathIdRegExp = new RegExp('^[bd][1-9][0-9]{0,9}$');
+
+
+export const ListMessagesParams = zod.object({
+  "id": zod.coerce.string().regex(listMessagesPathIdRegExp)
+})
+
+export const ListMessagesResponseItem = zod.object({
+  "id": zod.int(),
+  "text": zod.string(),
+  "mine": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const ListMessagesResponse = zod.array(ListMessagesResponseItem)
+
+
+export const sendMessagePathIdRegExp = new RegExp('^[bd][1-9][0-9]{0,9}$');
+
+
+export const SendMessageParams = zod.object({
+  "id": zod.coerce.string().regex(sendMessagePathIdRegExp)
+})
+
+export const sendMessageBodyTextMin = 1;
+export const sendMessageBodyTextMax = 2000;
+
+
+
+export const SendMessageBody = zod.object({
+  "text": zod.string().min(sendMessageBodyTextMin).max(sendMessageBodyTextMax)
+})
+
+export const SendMessageResponse = zod.object({
+  "id": zod.int(),
+  "text": zod.string(),
+  "mine": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const readConversationPathIdRegExp = new RegExp('^[bd][1-9][0-9]{0,9}$');
+
+
+export const ReadConversationParams = zod.object({
+  "id": zod.coerce.string().regex(readConversationPathIdRegExp)
+})
+
+export const readConversationBodyThroughMin = 1;
+
+
+
+export const ReadConversationBody = zod.object({
+  "through": zod.int().min(readConversationBodyThroughMin)
+})
+
+export const ReadConversationResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+export const AcceptProposalParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const acceptProposalBodyPriceCentsMin = 1;
+
+
+
+export const AcceptProposalBody = zod.object({
+  "priceCents": zod.int().min(acceptProposalBodyPriceCentsMin).optional(),
+  "proposedDate": zod.string(),
+  "proposedTime": zod.string().optional()
+})
+
+export const AcceptProposalResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List quote requests made by the signed-in client
+ */
+export const ListMyQuoteRequestsResponseItem = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
+  "id": zod.int(),
+  "technicianId": zod.int(),
+  "clientFirstName": zod.string(),
+  "zone": zod.string(),
+  "repairDescription": zod.string(),
+  "preferredDate": zod.coerce.date(),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
@@ -460,17 +735,24 @@ export const UpdateMyTechnicianProfileResponse = zod.object({
  * @summary List quote requests sent to the signed-in technician
  */
 export const ListMyJobsResponseItem = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
   "id": zod.int(),
   "technicianId": zod.int(),
   "clientFirstName": zod.string(),
   "zone": zod.string(),
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
-  "clientFirstName": zod.string()
+  "clientFirstName": zod.string(),
+  "demoTechnician": zod.string().optional(),
+  "demoRead": zod.boolean().optional()
 }))
 export const ListMyJobsResponse = zod.array(ListMyJobsResponseItem)
 
@@ -482,22 +764,39 @@ export const UpdateMyJobStatusParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const updateMyJobStatusBodyPriceCentsMin = 1;
+export const updateMyJobStatusBodyPriceCentsMax = 100000000;
+
+export const updateMyJobStatusBodyProposedDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateMyJobStatusBodyProposedTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+
 export const UpdateMyJobStatusBody = zod.object({
-  "status": zod.enum(['Quoted', 'Accepted', 'Completed'])
+  "status": zod.enum(['Quoted', 'Accepted', 'Declined', 'Completed']),
+  "priceCents": zod.int().min(updateMyJobStatusBodyPriceCentsMin).max(updateMyJobStatusBodyPriceCentsMax).optional(),
+  "proposedDate": zod.string().regex(updateMyJobStatusBodyProposedDateRegExp).optional(),
+  "proposedTime": zod.string().regex(updateMyJobStatusBodyProposedTimeRegExp).optional()
 })
 
 export const UpdateMyJobStatusResponse = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
   "id": zod.int(),
   "technicianId": zod.int(),
   "clientFirstName": zod.string(),
   "zone": zod.string(),
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
-  "clientFirstName": zod.string()
+  "clientFirstName": zod.string(),
+  "demoTechnician": zod.string().optional(),
+  "demoRead": zod.boolean().optional()
 }))
 
 
@@ -517,13 +816,15 @@ export const createQuoteRequestBodyZoneMax = 120;
 export const createQuoteRequestBodyRepairDescriptionMin = 1;
 export const createQuoteRequestBodyRepairDescriptionMax = 280;
 
+export const createQuoteRequestBodyPreferredTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 
 
 export const CreateQuoteRequestBody = zod.object({
   "clientFirstName": zod.string().min(createQuoteRequestBodyClientFirstNameMin).max(createQuoteRequestBodyClientFirstNameMax),
   "zone": zod.string().min(createQuoteRequestBodyZoneMin).max(createQuoteRequestBodyZoneMax),
   "repairDescription": zod.string().min(createQuoteRequestBodyRepairDescriptionMin).max(createQuoteRequestBodyRepairDescriptionMax),
-  "preferredDate": zod.coerce.date()
+  "preferredDate": zod.coerce.date(),
+  "preferredTime": zod.string().regex(createQuoteRequestBodyPreferredTimeRegExp).optional()
 })
 
 export const createQuoteRequestResponseTwoRatingTokenMin = 40;
@@ -532,13 +833,18 @@ export const createQuoteRequestResponseTwoRatingTokenMax = 60;
 
 
 export const CreateQuoteRequestResponse = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
   "id": zod.int(),
   "technicianId": zod.int(),
   "clientFirstName": zod.string(),
   "zone": zod.string(),
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
@@ -566,7 +872,7 @@ export const getRatingDetailsResponseRatingOneCommentMax = 200;
 
 
 export const GetRatingDetailsResponse = zod.object({
-  "requestStatus": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "requestStatus": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "technicianFirstName": zod.string(),
   "technicianTrade": zod.enum(['Gardening', 'Cleaning', 'Plumbing', 'Painting', 'Carpentry', 'Remodeling', 'A/C & Climate', 'Electrical', 'Repairs', 'Masonry', 'General repairs']),
   "preferredDate": zod.coerce.date(),
@@ -631,13 +937,18 @@ export const SubmitRatingResponse = zod.object({
  * @summary List quote requests for administration
  */
 export const ListAdminQuoteRequestsResponseItem = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
   "id": zod.int(),
   "technicianId": zod.int(),
   "clientFirstName": zod.string(),
   "zone": zod.string(),
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({
@@ -655,17 +966,22 @@ export const UpdateQuoteRequestStatusParams = zod.object({
 })
 
 export const UpdateQuoteRequestStatusBody = zod.object({
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed'])
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed'])
 })
 
 export const UpdateQuoteRequestStatusResponse = zod.object({
+  "preferredTime": zod.string().nullish(),
+  "priceCents": zod.int().nullish(),
+  "proposedDate": zod.string().nullish(),
+  "proposedTime": zod.string().nullish(),
+  "service": zod.string().nullish(),
   "id": zod.int(),
   "technicianId": zod.int(),
   "clientFirstName": zod.string(),
   "zone": zod.string(),
   "repairDescription": zod.string(),
   "preferredDate": zod.coerce.date(),
-  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Completed']),
+  "status": zod.enum(['New', 'Quoted', 'Accepted', 'Declined', 'Completed']),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 }).and(zod.object({

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, avg, count, desc, eq, sql } from "drizzle-orm";
+import { isNull, and, avg, count, desc, eq, sql } from "drizzle-orm";
 import {
   db,
   demoClientsTable,
@@ -63,7 +63,7 @@ router.get("/admin/summary", async (_req, res): Promise<void> => {
       status,
       count: technicianCounts.get(status) ?? 0,
     })),
-    requestsByStatus: ["New", "Quoted", "Accepted", "Completed"].map((status) => ({
+    requestsByStatus: ["New", "Quoted", "Accepted", "Declined", "Completed"].map((status) => ({
       status,
       count: requestCounts.get(status) ?? 0,
     })),
@@ -203,6 +203,7 @@ router.get("/admin/quote-requests", async (_req, res): Promise<void> => {
     .select(quoteRequestFields)
     .from(quoteRequestsTable)
     .innerJoin(techniciansTable, eq(quoteRequestsTable.technicianId, techniciansTable.id))
+    .where(and(eq(quoteRequestsTable.isDemo, true),isNull(quoteRequestsTable.clientId)))
     .orderBy(desc(quoteRequestsTable.createdAt), desc(quoteRequestsTable.id));
 
   res.json(ListAdminQuoteRequestsResponse.parse(rows));
@@ -224,7 +225,7 @@ router.patch("/admin/quote-requests/:id/status", async (req, res): Promise<void>
   const [updated] = await db
     .update(quoteRequestsTable)
     .set({ status: body.data.status })
-    .where(eq(quoteRequestsTable.id, params.data.id))
+    .where(and(eq(quoteRequestsTable.id, params.data.id), eq(quoteRequestsTable.isDemo, true), isNull(quoteRequestsTable.clientId)))
     .returning({ id: quoteRequestsTable.id });
 
   if (!updated) {

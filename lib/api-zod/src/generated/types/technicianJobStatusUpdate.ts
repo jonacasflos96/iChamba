@@ -9,4 +9,13 @@ import type { TechnicianJobStatusUpdateStatus } from './technicianJobStatusUpdat
 
 export interface TechnicianJobStatusUpdate {
   status: TechnicianJobStatusUpdateStatus;
+  /**
+     * @minimum 1
+     * @maximum 100000000
+     */
+  priceCents?: number;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  proposedDate?: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  proposedTime?: string;
 }

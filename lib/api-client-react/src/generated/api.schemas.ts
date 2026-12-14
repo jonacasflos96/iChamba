@@ -5,6 +5,66 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface ProposalInput {
+  /** @minimum 1 */
+  priceCents?: number;
+  proposedDate: string;
+  proposedTime?: string;
+}
+
+export interface ActionResult {
+  success: boolean;
+}
+
+export interface ConversationInput {
+  /** @minimum 1 */
+  technicianId: number;
+}
+
+export interface ConversationRef {
+  id: string;
+}
+
+export interface ChatInput {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  text: string;
+}
+
+export interface ReadInput {
+  /** @minimum 1 */
+  through: number;
+}
+
+export interface ChatMessage {
+  id: number;
+  text: string;
+  mine: boolean;
+  createdAt: string;
+}
+
+export interface DemoUnread {
+  bookings: number;
+  messages: number;
+}
+
+export interface Conversation {
+  isDemo?: boolean;
+  demoTechnician?: string;
+  id: string;
+  name: string;
+  service: string;
+  /** @nullable */
+  bookingId: number | null;
+  incoming: boolean;
+  /** @nullable */
+  latest: string | null;
+  unread: number;
+  updatedAt: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -78,6 +138,7 @@ export const QuoteRequestStatus = {
   New: 'New',
   Quoted: 'Quoted',
   Accepted: 'Accepted',
+  Declined: 'Declined',
   Completed: 'Completed',
 } as const;
 
@@ -285,9 +346,21 @@ export interface QuoteRequestInput {
      */
   repairDescription: string;
   preferredDate: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  preferredTime?: string;
 }
 
 export interface QuoteRequest {
+  /** @nullable */
+  preferredTime?: string | null;
+  /** @nullable */
+  priceCents?: number | null;
+  /** @nullable */
+  proposedDate?: string | null;
+  /** @nullable */
+  proposedTime?: string | null;
+  /** @nullable */
+  service?: string | null;
   id: number;
   technicianId: number;
   clientFirstName: string;
@@ -309,6 +382,8 @@ export type MyQuoteRequest = QuoteRequest & ({
 
 export type TechnicianJob = QuoteRequest & {
   clientFirstName: string;
+  demoTechnician?: string;
+  demoRead?: boolean;
 };
 
 export type TechnicianJobStatusUpdateStatus = typeof TechnicianJobStatusUpdateStatus[keyof typeof TechnicianJobStatusUpdateStatus];
@@ -317,11 +392,21 @@ export type TechnicianJobStatusUpdateStatus = typeof TechnicianJobStatusUpdateSt
 export const TechnicianJobStatusUpdateStatus = {
   Quoted: 'Quoted',
   Accepted: 'Accepted',
+  Declined: 'Declined',
   Completed: 'Completed',
 } as const;
 
 export interface TechnicianJobStatusUpdate {
   status: TechnicianJobStatusUpdateStatus;
+  /**
+     * @minimum 1
+     * @maximum 100000000
+     */
+  priceCents?: number;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  proposedDate?: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  proposedTime?: string;
 }
 
 export type QuoteRequestCreated = QuoteRequest & {

@@ -12,5 +12,6 @@ export type TechnicianJobStatusUpdateStatus = typeof TechnicianJobStatusUpdateSt
 export const TechnicianJobStatusUpdateStatus = {
   Quoted: 'Quoted',
   Accepted: 'Accepted',
+  Declined: 'Declined',
   Completed: 'Completed',
 } as const;

@@ -26,6 +26,7 @@ const requestStatuses = [
   { value: 'New', label: 'New', tone: 'new' },
   { value: 'Quoted', label: 'Quoted', tone: 'quoted' },
   { value: 'Accepted', label: 'Accepted', tone: 'accepted' },
+  { value: 'Declined', label: 'Declined', tone: 'quoted' },
   { value: 'Completed', label: 'Completed', tone: 'completed' },
 ] as const;
 
@@ -159,7 +160,7 @@ export default function AdminOverview() {
           <Download size={15} /> Technicians CSV
         </button>
         <button type="button" onClick={() => requestQuery.data && exportRequests(requestQuery.data)} disabled={!requestQuery.data || requestQuery.isError} data-testid="button-export-requests">
-          <Download size={15} /> Requests CSV
+          <Download size={15} /> Demo requests CSV
         </button>
         <button
           type="button"
@@ -173,7 +174,7 @@ export default function AdminOverview() {
       </div>
     </div>
     {confirmRemove && <div className="demo-confirm-bar" role="alert">
-      <span>Remove all demo profiles, fictional clients, requests, reviews, and testimonials? Real user data will stay untouched.</span>
+      <span>Remove all demo profiles, fictional clients, reviews, testimonials and all test bookings and messages sent to demo profiles? Real technician bookings and chats will stay untouched.</span>
       <div className="demo-confirm-actions">
         <button type="button" onClick={() => setConfirmRemove(false)} disabled={deleteDemo.isPending}>Cancel</button>
         <button type="button" className="danger-confirm" onClick={() => void confirmDeleteDemoData()} disabled={deleteDemo.isPending} data-testid="button-confirm-remove-demo">

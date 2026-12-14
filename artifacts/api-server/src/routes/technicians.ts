@@ -79,9 +79,9 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       comment: ratingsTable.comment,
       isDemo: ratingsTable.isDemo,
       serviceHired: ratingsTable.serviceHired,
-      reviewerName: sql<string | null>`coalesce(${demoClientsTable.firstName}, ${quoteRequestsTable.clientFirstName})`.as("reviewer_name"),
+      reviewerName: sql<string | null>`${demoClientsTable.firstName}`.as("reviewer_name"),
       reviewerAvatarUrl: demoClientsTable.avatarUrl,
-      reviewerZone: sql<string | null>`coalesce(${demoClientsTable.zone}, ${quoteRequestsTable.zone})`.as("reviewer_zone"),
+      reviewerZone: sql<string | null>`${demoClientsTable.zone}`.as("reviewer_zone"),
       createdAt: ratingsTable.createdAt,
       rank: sql<number>`row_number() over (
         partition by ${ratingsTable.technicianId}

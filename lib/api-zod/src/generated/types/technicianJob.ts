@@ -9,4 +9,6 @@ import type { QuoteRequest } from './quoteRequest';
 
 export type TechnicianJob = QuoteRequest & {
   clientFirstName: string;
+  demoTechnician?: string;
+  demoRead?: boolean;
 };

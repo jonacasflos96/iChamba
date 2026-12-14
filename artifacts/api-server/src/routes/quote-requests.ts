@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { and, eq } from "drizzle-orm";
+import { requesterName } from "../lib/requester";
+import { eq } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
-import { db, quoteRequestsTable, techniciansTable, usersTable } from "@workspace/db";
+import { db, quoteRequestsTable, techniciansTable } from "@workspace/db";
 import {
   CreateQuoteRequestBody,
   CreateQuoteRequestParams,
@@ -15,19 +16,7 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     res.status(401).json({ error: "Sign-in is required to request a quote." });
     return;
   }
-  const [account] = await db.select({
-    role: usersTable.role,
-    firstName: usersTable.firstName,
-    profileId: techniciansTable.id,
-  }).from(usersTable)
-    .leftJoin(techniciansTable, and(
-      eq(techniciansTable.ownerId, usersTable.id),
-      eq(techniciansTable.isDemo, false),
-    ))
-    .where(eq(usersTable.id, req.user.id)).limit(1);
-  if (!account || account.role !== req.user.role ||
-      !(account.role === "client" ? account.firstName?.trim() :
-        account.role === "technician" && account.profileId != null)) {
+  if (!await requesterName(req.user.id, req.user.role)) {
     res.status(403).json({ error: "Complete your profile before requesting a job." });
     return;
   }
@@ -72,6 +61,7 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     .select({
       id: techniciansTable.id,
       status: techniciansTable.status,
+      trade: techniciansTable.trade,
       isDemo: techniciansTable.isDemo,
       ownerId: techniciansTable.ownerId,
     })
@@ -83,8 +73,8 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
     res.status(404).json({ error: "This technician is not available for quote requests." });
     return;
   }
-  if (technician.isDemo) {
-    res.status(409).json({ error: "Demo profiles do not accept quote requests." });
+  if (!technician.ownerId && !technician.isDemo) {
+    res.status(409).json({ error: "This profile cannot receive requests." });
     return;
   }
   if (technician.ownerId === req.user.id) {
@@ -100,6 +90,8 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
       ...parsed.data,
       technicianId: technician.id,
       clientId: req.user.id,
+      service: technician.trade,
+      isDemo: technician.isDemo,
       preferredDate: parsed.data.preferredDate.toISOString().slice(0, 10),
       ratingTokenHash,
     })

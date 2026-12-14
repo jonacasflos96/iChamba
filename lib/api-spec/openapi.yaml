@@ -318,6 +318,366 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/demo/conversations:
+    get:
+      operationId: listDemoConversations
+      tags: [Bookings]
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo/conversations/{id}:
+    get:
+      operationId: listDemoMessages
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: '^[bd][1-9][0-9]{0,9}$' }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: sendDemoMessage
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: '^[bd][1-9][0-9]{0,9}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo/conversations/{id}/read:
+    post:
+      operationId: readDemoConversation
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: '^[bd][1-9][0-9]{0,9}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo/jobs:
+    get:
+      operationId: listDemoJobs
+      tags: [quote requests]
+      summary: List quote requests sent to the demo technician
+      responses:
+        "200":
+          description: Technician's incoming requests, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TechnicianJob"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo/jobs/{id}/status:
+    patch:
+      operationId: updateDemoJobStatus
+      tags: [quote requests]
+      summary: Update a request sent to the demo technician
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnicianJobStatusUpdate"
+      responses:
+        "200":
+          description: Updated quote request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicianJob"
+        "400":
+          description: Invalid request status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo/jobs/read:
+    post:
+      operationId: readDemoJobs
+      tags: [Bookings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadInput"
+      responses:
+        "200":
+          description: Demo bookings read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo/unread:
+    get:
+      operationId: getDemoUnread
+      tags: [Bookings]
+      responses:
+        "200":
+          description: Unread demo activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoUnread"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /conversations:
+    get:
+      operationId: listConversations
+      tags: [Bookings]
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: startConversation
+      tags: [Bookings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationRef"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /conversations/{id}:
+    get:
+      operationId: listMessages
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: '^[bd][1-9][0-9]{0,9}$' }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: sendMessage
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: '^[bd][1-9][0-9]{0,9}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /conversations/{id}/read:
+    post:
+      operationId: readConversation
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, pattern: '^[bd][1-9][0-9]{0,9}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /my/quote-requests/{id}/accept:
+    post:
+      operationId: acceptProposal
+      tags: [Bookings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProposalInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /my/quote-requests:
     get:
       operationId: listMyQuoteRequests
@@ -754,6 +1114,66 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
+    ProposalInput:
+      type: object
+      properties:
+        priceCents: { type: integer, minimum: 1 }
+        proposedDate: { type: string }
+        proposedTime: { type: string }
+      required: [proposedDate]
+    ActionResult:
+      type: object
+      properties:
+        success: { type: boolean }
+      required: [success]
+    ConversationInput:
+      type: object
+      properties:
+        technicianId: { type: integer, minimum: 1 }
+      required: [technicianId]
+    ConversationRef:
+      type: object
+      properties:
+        id: { type: string }
+      required: [id]
+    ChatInput:
+      type: object
+      properties:
+        text: { type: string, minLength: 1, maxLength: 2000 }
+      required: [text]
+    ReadInput:
+      type: object
+      properties:
+        through: { type: integer, minimum: 1 }
+      required: [through]
+    ChatMessage:
+      type: object
+      properties:
+        id: { type: integer }
+        text: { type: string }
+        mine: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required: [id, text, mine, createdAt]
+    DemoUnread:
+      type: object
+      properties:
+        bookings: { type: integer }
+        messages: { type: integer }
+      required: [bookings, messages]
+    Conversation:
+      type: object
+      properties:
+        isDemo: { type: boolean }
+        demoTechnician: { type: string }
+        id: { type: string }
+        name: { type: string }
+        service: { type: string }
+        bookingId: { type: [integer, 'null'] }
+        incoming: { type: boolean }
+        latest: { type: [string, 'null'] }
+        unread: { type: integer }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, service, bookingId, incoming, latest, unread, updatedAt]
     HealthStatus:
       type: object
       properties:
@@ -824,7 +1244,7 @@ components:
       enum: [Pending, Verified, Suspended]
     QuoteRequestStatus:
       type: string
-      enum: [New, Quoted, Accepted, Completed]
+      enum: [New, Quoted, Accepted, Declined, Completed]
     TechnicianInput:
       type: object
       additionalProperties: false
@@ -1152,10 +1572,16 @@ components:
         preferredDate:
           type: string
           format: date
+        preferredTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
       required: [clientFirstName, zone, repairDescription, preferredDate]
     QuoteRequest:
       type: object
       properties:
+        preferredTime: { type: [string, 'null'] }
+        priceCents: { type: [integer, 'null'] }
+        proposedDate: { type: [string, 'null'] }
+        proposedTime: { type: [string, 'null'] }
+        service: { type: [string, 'null'] }
         id:
           type: integer
         technicianId:
@@ -1207,6 +1633,8 @@ components:
           properties:
             clientFirstName:
               type: string
+            demoTechnician: { type: string }
+            demoRead: { type: boolean }
           required: [clientFirstName]
     TechnicianJobStatusUpdate:
       type: object
@@ -1214,7 +1642,10 @@ components:
       properties:
         status:
           type: string
-          enum: [Quoted, Accepted, Completed]
+          enum: [Quoted, Accepted, Declined, Completed]
+        priceCents: { type: integer, minimum: 1, maximum: 100000000 }
+        proposedDate: { type: string, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' }
+        proposedTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
       required: [status]
     QuoteRequestCreated:
       allOf:

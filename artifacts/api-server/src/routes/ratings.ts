@@ -34,7 +34,8 @@ router.get("/ratings", async (req, res): Promise<void> => {
   const [row] = await db
     .select({
       requestStatus: quoteRequestsTable.status,
-      clientId: quoteRequestsTable.clientId,
+      isDemo: quoteRequestsTable.isDemo,
+    clientId: quoteRequestsTable.clientId,
       technicianFirstName: techniciansTable.firstName,
       technicianTrade: techniciansTable.trade,
       technicianOwnerId: techniciansTable.ownerId,
@@ -68,7 +69,7 @@ router.get("/ratings", async (req, res): Promise<void> => {
     technicianTrade: row.technicianTrade,
     preferredDate: row.preferredDate,
     rating: row.ratingCreatedAt
-      ? { stars: row.stars, comment: row.comment, isDemo: false, createdAt: row.ratingCreatedAt }
+      ? { stars: row.stars, comment: row.comment, isDemo: row.isDemo, createdAt: row.ratingCreatedAt }
       : null,
   }));
 });
@@ -109,7 +110,8 @@ router.post("/ratings", async (req, res): Promise<void> => {
       id: quoteRequestsTable.id,
       technicianId: quoteRequestsTable.technicianId,
       status: quoteRequestsTable.status,
-      clientId: quoteRequestsTable.clientId,
+      isDemo: quoteRequestsTable.isDemo,
+    clientId: quoteRequestsTable.clientId,
       technicianOwnerId: techniciansTable.ownerId,
     })
     .from(quoteRequestsTable)
@@ -142,7 +144,7 @@ router.post("/ratings", async (req, res): Promise<void> => {
       technicianId: request.technicianId,
       stars: parsedBody.data.stars,
       comment: parsedBody.data.comment,
-      isDemo: false,
+      isDemo: request.isDemo,
     })
     .onConflictDoNothing({ target: ratingsTable.quoteRequestId })
     .returning({

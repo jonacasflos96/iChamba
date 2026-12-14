@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { desc, eq, sql } from "drizzle-orm";
+import { isNull, and, desc, eq, sql } from "drizzle-orm";
 import { db, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
-import { ListMyQuoteRequestsResponse, RateMyCompletedRequestBody, RateMyCompletedRequestParams, RateMyCompletedRequestResponse } from "@workspace/api-zod";
+import { AcceptProposalParams, AcceptProposalBody, AcceptProposalResponse, ListMyQuoteRequestsResponse, RateMyCompletedRequestBody, RateMyCompletedRequestParams, RateMyCompletedRequestResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -23,6 +23,11 @@ router.get("/my/quote-requests", async (req, res): Promise<void> => {
       zone: quoteRequestsTable.zone,
       repairDescription: quoteRequestsTable.repairDescription,
       preferredDate: quoteRequestsTable.preferredDate,
+      preferredTime: quoteRequestsTable.preferredTime,
+      service: quoteRequestsTable.service,
+      priceCents: quoteRequestsTable.priceCents,
+      proposedDate: quoteRequestsTable.proposedDate,
+      proposedTime: quoteRequestsTable.proposedTime,
       status: quoteRequestsTable.status,
       isDemo: quoteRequestsTable.isDemo,
       hasRating: sql<boolean>`${ratingsTable.id} is not null`,
@@ -30,7 +35,7 @@ router.get("/my/quote-requests", async (req, res): Promise<void> => {
       technicianFirstName: techniciansTable.firstName,
       technicianTrade: techniciansTable.trade,
       technicianWhatsappPhone: sql<string | null>`case
-        when ${quoteRequestsTable.status} = 'Accepted' then ${techniciansTable.whatsappPhone}
+        when ${quoteRequestsTable.status} = 'Accepted' and not ${techniciansTable.isDemo} then ${techniciansTable.whatsappPhone}
         else null
       end`,
     })
@@ -77,6 +82,7 @@ router.post("/my/quote-requests/:id/rating", async (req, res): Promise<void> => 
     id: quoteRequestsTable.id,
     technicianId: quoteRequestsTable.technicianId,
     status: quoteRequestsTable.status,
+    isDemo: quoteRequestsTable.isDemo,
     clientId: quoteRequestsTable.clientId,
     technicianOwnerId: techniciansTable.ownerId,
   }).from(quoteRequestsTable)
@@ -102,7 +108,7 @@ router.post("/my/quote-requests/:id/rating", async (req, res): Promise<void> => 
     technicianId: request.technicianId,
     stars: body.data.stars,
     comment: body.data.comment,
-    isDemo: false,
+    isDemo: request.isDemo,
   }).onConflictDoNothing({ target: ratingsTable.quoteRequestId }).returning({
     stars: ratingsTable.stars,
     comment: ratingsTable.comment,
@@ -115,6 +121,22 @@ router.post("/my/quote-requests/:id/rating", async (req, res): Promise<void> => 
     return;
   }
   res.status(201).json(RateMyCompletedRequestResponse.parse(rating));
+});
+
+router.post('/my/quote-requests/:id/accept', async (req,res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.sendStatus(401); return; }
+  const params = AcceptProposalParams.safeParse(req.params);
+  const body = AcceptProposalBody.safeParse(req.body);
+  if (!params.success || !body.success) { res.sendStatus(400); return; }
+  // Only accept the exact terms shown, never a newer proposal from another session.
+  const [updated] = await db.update(quoteRequestsTable).set({ status:'Accepted' }).where(and(
+    eq(quoteRequestsTable.id,params.data.id), eq(quoteRequestsTable.clientId,req.user.id),
+    eq(quoteRequestsTable.status,'Quoted'),
+    body.data.priceCents == null ? isNull(quoteRequestsTable.priceCents) : eq(quoteRequestsTable.priceCents,body.data.priceCents),eq(quoteRequestsTable.proposedDate,body.data.proposedDate),
+    body.data.proposedTime == null ? isNull(quoteRequestsTable.proposedTime) : eq(quoteRequestsTable.proposedTime,body.data.proposedTime)
+  )).returning({id:quoteRequestsTable.id});
+  if (!updated) { res.status(409).json({error:'Proposal unavailable. Refresh your requests.'}); return; }
+  res.json(AcceptProposalResponse.parse({success:true}));
 });
 
 export default router;

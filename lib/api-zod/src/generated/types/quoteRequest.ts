@@ -8,6 +8,16 @@
 import type { QuoteRequestStatus } from './quoteRequestStatus';
 
 export interface QuoteRequest {
+  /** @nullable */
+  preferredTime?: string | null;
+  /** @nullable */
+  priceCents?: number | null;
+  /** @nullable */
+  proposedDate?: string | null;
+  /** @nullable */
+  proposedTime?: string | null;
+  /** @nullable */
+  service?: string | null;
   id: number;
   technicianId: number;
   clientFirstName: string;

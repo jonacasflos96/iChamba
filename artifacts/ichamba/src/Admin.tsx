@@ -1,3 +1,5 @@
+import DemoInbox from './DemoInbox';
+import { DemoCount, useDemoCounts } from './DemoNotice';
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CollisionPriority } from '@dnd-kit/abstract';
@@ -22,7 +24,7 @@ import { displayTrade } from './trades';
 import AdminOverview from './AdminOverview';
 
 const technicianStatuses: TechnicianStatus[] = ['Pending', 'Verified', 'Suspended'];
-const requestStatuses: QuoteRequestStatus[] = ['New', 'Quoted', 'Accepted', 'Completed'];
+const requestStatuses: QuoteRequestStatus[] = ['New', 'Quoted', 'Accepted', 'Declined', 'Completed'];
 type Board = Record<TechnicianStatus, AdminTechnician[]>;
 const money = new Intl.NumberFormat('en-IE', {
   style: 'currency',
@@ -190,26 +192,30 @@ function RequestsPanel() {
   };
   if (query.isLoading) return <div className="requests-list">{[0, 1, 2].map((item) => <div className="request-skeleton" key={item} />)}</div>;
   if (query.isError) return <div className="admin-state" role="alert"><CircleAlert /><h2>Requests could not load</h2><p>Try again in a moment.</p><button onClick={() => query.refetch()}><RefreshCw size={15} /> Retry</button></div>;
-  if (!sorted.length) return <div className="admin-state request-empty"><CalendarDays /><h2>No quote requests yet</h2><p>When a customer contacts a technician, the request will be listed here.</p></div>;
-  return <div className="requests-wrap"><div className="requests-summary"><div><p className="admin-kicker">CUSTOMER INQUIRIES</p><h2>Quote requests</h2><p>Follow every repair from first message to completion.</p></div><span className="board-total">{sorted.length} total</span></div>
+  if (!sorted.length) return <div className="admin-state request-empty"><CalendarDays /><h2>No quote requests yet</h2><p>Only demo bookings are shown here.</p></div>;
+  return <div className="requests-wrap"><div className="requests-summary"><div><p className="admin-kicker">CUSTOMER INQUIRIES</p><h2>Quote requests</h2><p>Only demo bookings are shown. Real bookings are private.</p></div><span className="board-total">{sorted.length} total</span></div>
     {update.isError && <p className="inline-error" role="alert">Could not save the request status. Please try again.</p>}
     <div className="requests-list">{sorted.map((request) => <RequestRow key={request.id} request={request} busy={busyId === request.id} onChange={(id, status) => { void setStatus(id, status).catch(() => undefined); }} />)}</div>
   </div>;
 }
 
 export default function Admin() {
-  const [tab, setTab] = useState<'technicians' | 'requests'>('technicians');
+  const [tab, setTab] = useState<'technicians' | 'requests' | 'demo'>(()=>new URLSearchParams(window.location.search).has('demo')?'demo':'technicians');
+  const counts=useDemoCounts();
+  const unread=counts?counts.bookings+counts.messages:0;
+  const openDemo=()=>{setTab('demo');requestAnimationFrame(()=>document.getElementById('demo-inbox')?.scrollIntoView({behavior:'smooth'}));};
   const requestQuery = useListAdminQuoteRequests();
   const pendingCount = requestQuery.data?.filter((request) => request.status === 'New').length ?? 0;
   return <main className="admin-page">
-    <div className="admin-topline"><Link href="/" className="admin-back"><ArrowLeft size={15} /> Directory</Link><span>iChamba / Operations</span></div>
+    <div className="admin-topline"><Link href="/" className="admin-back"><ArrowLeft size={15} /> Directory</Link><button className="booking-button" onClick={openDemo}>Demo inbox <DemoCount count={unread}/></button></div>
     <header className="admin-header"><BrandLogo className="admin-brand-logo" /><div><p className="admin-kicker">NEIGHBORHOOD SERVICE DESK</p><h1>Operations</h1><p>Profiles, requests, and the people behind every repair.</p></div></header>
     <AdminOverview />
     <div className="admin-tabs" role="tablist" aria-label="Operations sections">
       <button type="button" role="tab" aria-selected={tab === 'technicians'} className={tab === 'technicians' ? 'active' : ''} onClick={() => setTab('technicians')} data-testid="tab-technicians"><UserRound size={16} /> Technician board</button>
       <button type="button" role="tab" aria-selected={tab === 'requests'} className={tab === 'requests' ? 'active' : ''} onClick={() => setTab('requests')} data-testid="tab-requests"><CalendarDays size={16} /> Requests{pendingCount > 0 && <span className="tab-count">{pendingCount}</span>}</button>
+      <button type="button" role="tab" aria-selected={tab==='demo'} className={tab==='demo'?'active':''} onClick={openDemo}>Demo inbox <DemoCount count={unread}/></button>
     </div>
-    <section role="tabpanel" className="admin-panel">{tab === 'technicians' ? <TechnicianBoard /> : <RequestsPanel />}</section>
+    <section role="tabpanel" className="admin-panel">{tab==='demo'?<DemoInbox/>:tab === 'technicians'  ? <TechnicianBoard /> : <RequestsPanel />}</section>
     <footer className="admin-footer"><span>iChamba operations</span><span>Care for the work. Care for the neighborhood.</span></footer>
   </main>;
 }

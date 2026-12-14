@@ -13,5 +13,6 @@ export const QuoteRequestStatus = {
   New: 'New',
   Quoted: 'Quoted',
   Accepted: 'Accepted',
+  Declined: 'Declined',
   Completed: 'Completed',
 } as const;
