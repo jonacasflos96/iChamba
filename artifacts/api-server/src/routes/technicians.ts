@@ -21,6 +21,7 @@ const publicFields = {
   startingPriceMxn: techniciansTable.startingPriceMxn,
   description: techniciansTable.description,
   status: techniciansTable.status,
+  identityVerified: techniciansTable.identityVerified,
   portraitUrl: techniciansTable.portraitUrl,
   serviceTags: techniciansTable.serviceTags,
   availability: techniciansTable.availability,
@@ -163,7 +164,7 @@ router.post("/technicians", async (req, res): Promise<void> => {
       zone: "Enter a service area between 3 and 120 characters.",
       whatsappPhone: "Enter a WhatsApp number with exactly 10 digits.",
       yearsExperience: "Enter whole years of experience from 0 to 70.",
-      startingPriceMxn: "Enter a whole starting price from $1 to $1,000,000 MXN.",
+      startingPriceMxn: "Enter a whole starting price from €1 to €1,000,000.",
       description: "Enter a description of your work, up to 280 characters.",
     };
     res.status(400).json({ error: messages[String(field)] ?? "Please check each profile field and try again." });
@@ -260,7 +261,7 @@ router.patch("/my/technician-profile", async (req, res): Promise<void> => {
       zone: "Enter a service area between 3 and 120 characters.",
       whatsappPhone: "Enter a WhatsApp number with exactly 10 digits.",
       yearsExperience: "Enter whole years of experience from 0 to 70.",
-      startingPriceMxn: "Enter a whole starting price from $1 to $1,000,000 MXN.",
+      startingPriceMxn: "Enter a whole starting price from €1 to €1,000,000.",
       description: "Enter a description of your work, up to 280 characters.",
     };
     res.status(400).json({ error: messages[String(field)] ?? "Please check each profile field and try again." });

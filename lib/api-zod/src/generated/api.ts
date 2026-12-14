@@ -105,6 +105,7 @@ export const ListTechniciansResponseItem = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "identityVerified": zod.boolean(),
   "portraitUrl": zod.string().nullable(),
   "serviceTags": zod.array(zod.string()),
   "availability": zod.string().nullable(),
@@ -167,6 +168,7 @@ export const CreateTechnicianResponse = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "identityVerified": zod.boolean(),
   "isDemo": zod.boolean(),
   "createdAt": zod.coerce.date()
 })
@@ -195,6 +197,7 @@ export const ListAdminTechniciansResponseItem = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "identityVerified": zod.boolean(),
   "portraitUrl": zod.string().nullable(),
   "serviceTags": zod.array(zod.string()),
   "availability": zod.string().nullable(),
@@ -279,6 +282,7 @@ export const UpdateTechnicianStatusResponse = zod.object({
   "startingPriceMxn": zod.int(),
   "description": zod.string(),
   "status": zod.enum(['Pending', 'Verified', 'Suspended']),
+  "identityVerified": zod.boolean(),
   "portraitUrl": zod.string().nullable(),
   "serviceTags": zod.array(zod.string()),
   "availability": zod.string().nullable(),

@@ -24,10 +24,9 @@ import AdminOverview from './AdminOverview';
 const technicianStatuses: TechnicianStatus[] = ['Pending', 'Verified', 'Suspended'];
 const requestStatuses: QuoteRequestStatus[] = ['New', 'Quoted', 'Accepted', 'Completed'];
 type Board = Record<TechnicianStatus, AdminTechnician[]>;
-const money = new Intl.NumberFormat('en-MX', {
+const money = new Intl.NumberFormat('en-IE', {
   style: 'currency',
-  currency: 'MXN',
-  currencyDisplay: 'code',
+  currency: 'EUR',
   maximumFractionDigits: 0,
 });
 

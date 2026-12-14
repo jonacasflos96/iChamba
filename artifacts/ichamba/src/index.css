@@ -588,7 +588,7 @@
 .rating-score,.rating-score svg,.comment-stars { color:#e87812; }
 .rating-jobs { color:#687991; }
 .recent-comment,.no-ratings { border-left-color:#f1a15b; background:#f6f8fb; color:#586a82; }
-.verified-badge { background:#e8eef7; color:#14325a; }
+.verified-badge { background:#e6f6ec; color:#186a3b; border:1px solid #c3e8d1; }
 .quote-button,.quote-submit,.retry-button,.continue-button,.admin-state button {
   border-color:#e66c0d;
   background:#f58220;

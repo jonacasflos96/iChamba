@@ -18,6 +18,7 @@ export interface Technician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  identityVerified: boolean;
   /** @nullable */
   portraitUrl: string | null;
   serviceTags: string[];

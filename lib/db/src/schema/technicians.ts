@@ -15,6 +15,7 @@ export const techniciansTable = pgTable(
     startingPriceMxn: integer("starting_price_mxn").notNull(),
     description: text("description").notNull(),
     status: text("status").notNull().default("Pending"),
+    identityVerified: boolean("identity_verified").notNull().default(false),
     portraitUrl: text("portrait_url"),
     serviceTags: text("service_tags").array().notNull().default(sql`ARRAY[]::text[]`),
     availability: text("availability"),

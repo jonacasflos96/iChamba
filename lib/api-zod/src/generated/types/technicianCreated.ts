@@ -17,6 +17,7 @@ export interface TechnicianCreated {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  identityVerified: boolean;
   isDemo: boolean;
   createdAt: Date;
 }

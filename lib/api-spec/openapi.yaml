@@ -859,6 +859,8 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        identityVerified:
+          type: boolean
         portraitUrl:
           type: [string, "null"]
         serviceTags:
@@ -895,6 +897,7 @@ components:
         - startingPriceMxn
         - description
         - status
+        - identityVerified
         - portraitUrl
         - serviceTags
         - availability
@@ -923,6 +926,8 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        identityVerified:
+          type: boolean
         isDemo:
           type: boolean
         createdAt:
@@ -937,6 +942,7 @@ components:
         - startingPriceMxn
         - description
         - status
+        - identityVerified
         - isDemo
         - createdAt
     MyTechnicianProfile:
@@ -993,6 +999,8 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        identityVerified:
+          type: boolean
         portraitUrl:
           type: [string, "null"]
         serviceTags:
@@ -1020,6 +1028,7 @@ components:
         - startingPriceMxn
         - description
         - status
+        - identityVerified
         - portraitUrl
         - serviceTags
         - availability

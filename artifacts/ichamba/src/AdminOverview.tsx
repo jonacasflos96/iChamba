@@ -51,7 +51,7 @@ function dateSuffix() {
 }
 
 function exportTechnicians(technicians: AdminTechnician[]) {
-  const headers = ['id', 'first_name', 'trade', 'zone', 'whatsapp_phone', 'years_experience', 'starting_price_mxn', 'description', 'status', 'created_at'];
+  const headers = ['id', 'first_name', 'trade', 'zone', 'whatsapp_phone', 'years_experience', 'starting_price_eur', 'description', 'status', 'identity_verified', 'created_at'];
   const rows = technicians.map((technician) => [
     technician.id,
     technician.firstName,
@@ -62,6 +62,7 @@ function exportTechnicians(technicians: AdminTechnician[]) {
     technician.startingPriceMxn,
     technician.description,
     technician.status,
+    technician.identityVerified,
     technician.createdAt,
   ]);
   downloadCsv(`ichamba-technicians-${dateSuffix()}.csv`, headers, rows);

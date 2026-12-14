@@ -50,7 +50,12 @@ export async function seedDemoData(): Promise<void> {
       }),
     );
 
-    await tx.insert(demoClientsTable).values(clientSeeds).onConflictDoNothing();
+    await tx.insert(demoClientsTable).values(clientSeeds).onConflictDoUpdate({
+      target: demoClientsTable.demoKey,
+      set: {
+        zone: sql`excluded.zone`,
+      },
+    });
     const clients = await tx.select({
       id: demoClientsTable.id,
       demoKey: demoClientsTable.demoKey,
@@ -68,6 +73,7 @@ export async function seedDemoData(): Promise<void> {
       startingPriceMxn: technician.startingPriceMxn,
       description: technician.description,
       status: "Verified",
+      identityVerified: technician.identityVerified,
       portraitUrl: `/api/storage/public-objects/${technician.imageKey}.jpg`,
       serviceTags: technician.serviceTags,
       availability: technician.availability,
@@ -76,7 +82,19 @@ export async function seedDemoData(): Promise<void> {
       demoKey: technician.demoKey,
       demoCompletedJobs: technician.demoCompletedJobs,
     }));
-    await tx.insert(techniciansTable).values(technicianSeeds).onConflictDoNothing();
+    await tx.insert(techniciansTable).values(technicianSeeds).onConflictDoUpdate({
+      target: techniciansTable.demoKey,
+      set: {
+        zone: sql`excluded.zone`,
+        startingPriceMxn: sql`excluded.starting_price_mxn`,
+        identityVerified: sql`excluded.identity_verified`,
+        portraitUrl: sql`excluded.portrait_url`,
+        serviceTags: sql`excluded.service_tags`,
+        availability: sql`excluded.availability`,
+        responseTime: sql`excluded.response_time`,
+        demoCompletedJobs: sql`excluded.demo_completed_jobs`,
+      },
+    });
 
     const techRows = await tx.select({
       id: techniciansTable.id,
@@ -130,7 +148,12 @@ export async function seedDemoData(): Promise<void> {
       isDemo: review.isDemo,
       demoKey: review.requestKey,
       createdAt: review.requestCreatedAt,
-    }))).onConflictDoNothing();
+    }))).onConflictDoUpdate({
+      target: quoteRequestsTable.demoKey,
+      set: {
+        zone: sql`excluded.zone`,
+      },
+    });
 
     const requests = await tx.select({
       id: quoteRequestsTable.id,

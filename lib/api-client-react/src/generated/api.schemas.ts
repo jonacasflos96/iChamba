@@ -132,6 +132,7 @@ export interface Technician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  identityVerified: boolean;
   /** @nullable */
   portraitUrl: string | null;
   serviceTags: string[];
@@ -162,6 +163,7 @@ export interface TechnicianCreated {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  identityVerified: boolean;
   isDemo: boolean;
   createdAt: string;
 }
@@ -193,6 +195,7 @@ export interface AdminTechnician {
   startingPriceMxn: number;
   description: string;
   status: TechnicianStatus;
+  identityVerified: boolean;
   /** @nullable */
   portraitUrl: string | null;
   serviceTags: string[];

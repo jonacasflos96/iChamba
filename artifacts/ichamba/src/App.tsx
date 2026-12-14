@@ -39,7 +39,19 @@ const TradeFilterContext = createContext<{
   tradeFilter: TradeFilter;
   setTradeFilter: (trade: TradeFilter) => void;
 } | null>(null);
-const money = new Intl.NumberFormat('en-MX', { style: 'currency', currency: 'MXN', currencyDisplay: 'code', maximumFractionDigits: 0 });
+const rennesNeighborhoods = [
+  'Centre',
+  'Thabor',
+  'Sainte-Thérèse',
+  'Villejean',
+  'Beaulieu',
+  'Cleunay',
+  'Bréquigny',
+  'Maurepas',
+  'Saint-Martin',
+  'Le Blosne',
+] as const;
+const money = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const dateLabel = (value: string) => {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const date = dateOnly
@@ -189,7 +201,7 @@ function TechnicianCard({ technician, index }: { technician: Technician; index: 
         <div>
           <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>
             <button type="button" className="card-name-button" onClick={() => setProfileOpen(true)}>{technician.firstName}</button>
-            <span className="verified-badge"><ShieldCheck size={12} /> Verified</span>
+            {technician.identityVerified && <span className="verified-badge" data-testid={`badge-verified-${technician.id}`}><ShieldCheck size={12} /> Verified</span>}
             {technician.isDemo && <span className="demo-badge" data-testid={`badge-demo-${technician.id}`}>Demo profile</span>}
           </h2>
           <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
@@ -242,7 +254,7 @@ function TechnicianProfileDialog({ technician, onClose }: { technician: Technici
           <p className="eyebrow">{displayTrade(technician.trade)}</p>
           <h2 id={`profile-title-${technician.id}`} className="profile-dialog-name">
             {technician.firstName}
-            <span className="verified-badge"><ShieldCheck size={12} /> Verified</span>
+            {technician.identityVerified && <span className="verified-badge"><ShieldCheck size={12} /> Verified</span>}
             {technician.isDemo && <span className="demo-badge">Demo profile</span>}
           </h2>
           <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
@@ -346,7 +358,7 @@ function QuoteRequestButton({ technician }: { technician: Technician }) {
         <><p className="eyebrow">A clear start to the repair</p><h2 id={`quote-title-${technician.id}`}>Request a quote from {technician.firstName}</h2><p className="quote-subtitle">{displayTrade(technician.trade)} · {technician.zone}</p>
           <form className="quote-form" onSubmit={(event) => void submit(event)} noValidate>
             <label>Your first name<input name="clientFirstName" required minLength={2} maxLength={80} placeholder="e.g. Alex" autoFocus data-testid={`input-quote-name-${technician.id}`} /></label>
-            <label>Your area or neighborhood<input name="zone" required minLength={3} maxLength={120} placeholder="e.g. Coyoacán" data-testid={`input-quote-zone-${technician.id}`} /></label>
+            <label>Your area or neighborhood<input name="zone" required minLength={3} maxLength={120} placeholder="e.g. Thabor" data-testid={`input-quote-zone-${technician.id}`} /></label>
             <label>What needs fixing?<textarea name="repairDescription" required maxLength={280} placeholder="Share a few details so the technician can understand the job." data-testid={`input-quote-description-${technician.id}`} /></label>
             <label>Preferred date<span className="date-input-wrap"><CalendarDays size={16} /><input name="preferredDate" type="date" required data-testid={`input-quote-date-${technician.id}`} /></span></label>
             {error && <p className="quote-error" role="alert">{error}</p>}
@@ -382,7 +394,7 @@ function Directory() {
       return byTrade && byZone && bySearch;
     });
   }, [technicians, tradeFilter, zoneFilter, searchText]);
-  const zones = useMemo(() => [...new Set(technicians.map((person) => person.zone))].sort((a, b) => a.localeCompare(b)), [technicians]);
+  const zones = rennesNeighborhoods;
   const sorted = useMemo(() => [...filtered].sort((a, b) => {
     if (sortOrder === 'rating') return (b.averageRating ?? -1) - (a.averageRating ?? -1) || b.completedJobs - a.completedJobs;
     if (sortOrder === 'price') return a.startingPriceMxn - b.startingPriceMxn;
@@ -470,7 +482,7 @@ const questions = [
   { label: 'Where do you work?', hint: 'Add your neighborhood, borough, or city. Be as specific as you like.', field: 'zone' },
   { label: 'What number can customers reach you at?', hint: 'We’ll use WhatsApp so people can contact you. Your number won’t appear in the directory.', field: 'whatsappPhone' },
   { label: 'How many years of experience do you have?', hint: 'Count all your experience, not just the years you’ve worked independently.', field: 'yearsExperience' },
-  { label: 'What is your starting price?', hint: 'Your minimum price for a typical visit or small job, in Mexican pesos.', field: 'startingPriceMxn' },
+  { label: 'What is your starting price?', hint: 'Your minimum price for a typical visit or small job, in euros (€).', field: 'startingPriceMxn' },
   { label: 'Tell us about your work', hint: 'What do you repair? What can customers expect when they work with you? (Up to 280 characters)', field: 'description' },
   { label: 'Review your profile', hint: 'Make sure everything looks right before you publish.', field: 'review' },
 ] as const;
@@ -490,7 +502,7 @@ function validateStep(step: number, values: FormValues): string {
         : 'Enter a WhatsApp number with exactly 10 digits. Spaces, dashes, and parentheses are okay.';
     }
     case 4: return values.yearsExperience !== '' && Number.isInteger(Number(values.yearsExperience)) && Number(values.yearsExperience) >= 0 && Number(values.yearsExperience) <= 70 ? '' : 'Enter a whole number between 0 and 70 years.';
-    case 5: return values.startingPriceMxn !== '' && Number.isInteger(Number(values.startingPriceMxn)) && Number(values.startingPriceMxn) >= 1 && Number(values.startingPriceMxn) <= 1000000 ? '' : 'Enter a whole price between $1 and $1,000,000 MXN.';
+    case 5: return values.startingPriceMxn !== '' && Number.isInteger(Number(values.startingPriceMxn)) && Number(values.startingPriceMxn) >= 1 && Number(values.startingPriceMxn) <= 1000000 ? '' : 'Enter a whole price between €1 and €1,000,000.';
     case 6: return values.description.trim().length === 0 ? 'Briefly describe the work you do.' : values.description.trim().length > 280 ? 'Your description must be 280 characters or fewer.' : '';
     default: return '';
   }
@@ -632,10 +644,10 @@ function Registration() {
         <p className="question-help">{question.hint}</p>
         {step === 0 && <div><label className="sr-only" htmlFor="first-name">Your first name</label><input autoFocus id="first-name" className="answer-input" value={values.firstName} onChange={(event) => update('firstName', event.target.value)} placeholder="Enter your name…" maxLength={80} data-testid="input-first-name" /></div>}
         {step === 1 && <div className="trade-options" role="group" aria-label="Choose your trade">{tradeCategories.map(({ trade, label }, index) => <button key={trade} type="button" className={`trade-option ${values.trade === trade ? 'selected' : ''}`} onClick={() => { update('trade', trade); setError(''); }} aria-pressed={values.trade === trade} data-testid={`option-trade-${index}`}><span>{label}</span><span className="option-number">{String(index + 1).padStart(2, '0')}</span></button>)}</div>}
-        {step === 2 && <div><label className="sr-only" htmlFor="zone">Your work area</label><input autoFocus id="zone" className="answer-input" value={values.zone} onChange={(event) => update('zone', event.target.value)} placeholder="e.g., Mexico City - Coyoacán" maxLength={120} data-testid="input-zone" /></div>}
-        {step === 3 && <div><label className="sr-only" htmlFor="whatsapp">WhatsApp number</label><input autoFocus id="whatsapp" className="answer-input" type="tel" inputMode="tel" value={values.whatsappPhone} onChange={(event) => update('whatsappPhone', event.target.value)} placeholder="55 1234 5678" maxLength={20} data-testid="input-whatsapp" /></div>}
+        {step === 2 && <div><label className="sr-only" htmlFor="zone">Your work area</label><input autoFocus id="zone" className="answer-input" value={values.zone} onChange={(event) => update('zone', event.target.value)} placeholder="e.g., Thabor" maxLength={120} data-testid="input-zone" /></div>}
+        {step === 3 && <div><label className="sr-only" htmlFor="whatsapp">WhatsApp number</label><input autoFocus id="whatsapp" className="answer-input" type="tel" inputMode="tel" value={values.whatsappPhone} onChange={(event) => update('whatsappPhone', event.target.value)} placeholder="06 12 34 56 78" maxLength={20} data-testid="input-whatsapp" /></div>}
         {step === 4 && <div><label className="sr-only" htmlFor="experience">Years of experience</label><input autoFocus id="experience" className="answer-input" type="number" min="0" max="70" step="1" value={values.yearsExperience} onChange={(event) => update('yearsExperience', event.target.value)} placeholder="e.g., 8" data-testid="input-experience" /><span className="question-help">years</span></div>}
-        {step === 5 && <div><label className="sr-only" htmlFor="price">Starting price in Mexican pesos</label><input autoFocus id="price" className="answer-input" type="number" min="1" max="1000000" step="1" value={values.startingPriceMxn} onChange={(event) => update('startingPriceMxn', event.target.value)} placeholder="e.g., 350" data-testid="input-price" /><span className="question-help">MXN</span></div>}
+        {step === 5 && <div><label className="sr-only" htmlFor="price">Starting price in euros</label><input autoFocus id="price" className="answer-input" type="number" min="1" max="1000000" step="1" value={values.startingPriceMxn} onChange={(event) => update('startingPriceMxn', event.target.value)} placeholder="e.g., 60" data-testid="input-price" /><span className="question-help">€</span></div>}
         {step === 6 && <div><label className="sr-only" htmlFor="description">About your work</label><textarea autoFocus id="description" className="answer-input answer-textarea" value={values.description} onChange={(event) => update('description', event.target.value)} placeholder="I specialize in…" maxLength={280} data-testid="input-description" /><div className="question-help">{values.description.length} / 280 characters</div></div>}
         {isReview && <div className="review-box">
           <ReviewRow label="Name" value={values.firstName.trim()} />
