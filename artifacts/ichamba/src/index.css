@@ -872,28 +872,6 @@
   .profile-dialog-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
-.how-it-works { margin:0 0 24px; padding:24px 26px 20px; border:1px solid #e4e9f0; border-radius:16px; background:#fff; }
-.how-it-works-head { display:flex; flex-direction:column; gap:2px; margin-bottom:16px; }
-.how-it-works-head h2 { margin:0; color:#102b50; font-size:21px; font-weight:700; letter-spacing:-.5px; }
-.how-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:0; padding:0; list-style:none; }
-.how-step { display:flex; flex-direction:column; gap:7px; padding:16px 18px; border:1px solid #e8edf4; border-radius:13px; background:#f8fafd; }
-.how-step-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:2px; }
-.how-step-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:#102b50; color:#f58220; }
-.how-step-number { color:#e87412; font-size:12px; font-weight:700; letter-spacing:.06em; font-variant-numeric:tabular-nums; }
-.how-step h3 { margin:0; color:#142744; font-size:14px; font-weight:700; letter-spacing:-.2px; }
-.how-step p { margin:0; color:#5c6f86; font-size:12.5px; line-height:1.5; }
-.how-technician-line { margin:14px 0 0; padding-top:12px; border-top:1px solid #edf1f6; color:#52657d; font-size:12px; text-align:center; }
-.how-tech-label { color:#102b50; font-weight:700; margin-right:4px; }
-
-@media (max-width:850px) {
-  .how-steps { grid-template-columns:1fr; gap:10px; }
-}
-@media (max-width:600px) {
-  .how-it-works { padding:18px 16px 16px; }
-  .how-it-works-head h2 { font-size:19px; }
-  .how-technician-line { text-align:left; line-height:1.5; }
-}
-
 .review-author { display:flex; align-items:center; gap:9px; margin-bottom:5px; }
 .review-avatar { flex:0 0 28px; width:28px; height:28px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:#e8eef6; color:#102b50; font-size:11px; font-weight:700; border:1px solid #dce4ef; }
 .review-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
