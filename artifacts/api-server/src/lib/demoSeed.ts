@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import { logger } from "./logger";
 import {
   db,
   demoClientsTable,
@@ -29,6 +30,15 @@ function earlierDate(date: string, days: number) {
 export async function seedDemoData(): Promise<void> {
   const result = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${seedLockId})`);
+
+    // Never assume demo data is enabled if the admin opt-out can't be read.
+    const check = await tx.execute<{ available: boolean }>(
+      sql`select to_regclass('ichamba_demo_seed_control') is not null as available`,
+    );
+    if (check.rows[0]?.available === false) {
+      logger.warn("Skipping demo setup: ichamba_demo_seed_control is missing. Review database changes in Publishing.");
+      return null;
+    }
 
     await tx.insert(demoSeedControlTable)
       .values({ id: 1, enabled: true })
@@ -216,6 +226,7 @@ export async function seedDemoData(): Promise<void> {
     return { seeded: true, technicians: techRows.length };
   });
 
+  if (!result) return;
   if (result.seeded) {
     console.info(`[iChamba] Demo data is ready (${result.technicians} technician profiles).`);
   } else {
