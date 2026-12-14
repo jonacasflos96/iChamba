@@ -42,16 +42,13 @@ const quoteRequestFields = {
 router.get("/admin/summary", async (_req, res): Promise<void> => {
   const [technicianRows, requestRows, ratingRows, tradeRows] = await Promise.all([
     db.select({ status: techniciansTable.status, count: count() }).from(techniciansTable)
-      .where(eq(techniciansTable.isDemo, false))
       .groupBy(techniciansTable.status),
     db.select({ status: quoteRequestsTable.status, count: count() }).from(quoteRequestsTable)
-      .where(eq(quoteRequestsTable.isDemo, false))
       .groupBy(quoteRequestsTable.status),
-    db.select({ averageRating: avg(ratingsTable.stars) }).from(ratingsTable)
-      .where(eq(ratingsTable.isDemo, false)),
+    db.select({ averageRating: avg(ratingsTable.stars) }).from(ratingsTable),
     db.select({ trade: techniciansTable.trade, count: count() })
       .from(techniciansTable)
-      .where(and(eq(techniciansTable.status, "Verified"), eq(techniciansTable.isDemo, false)))
+      .where(eq(techniciansTable.status, "Verified"))
       .groupBy(techniciansTable.trade),
   ]);
 

@@ -173,37 +173,116 @@ function statusPillClass(status: string) {
 }
 
 function TechnicianCard({ technician, index }: { technician: Technician; index: number }) {
+  const [profileOpen, setProfileOpen] = useState(false);
   const initials = technician.firstName.trim().slice(0, 1).toLocaleUpperCase('en-US');
+  const comments = technician.recentComments.filter((entry) => entry.comment.trim());
   return (
     <article className="tech-card" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }} data-testid={`card-technician-${technician.id}`}>
-      <div className={`portrait ${tradeClass(technician.trade)} ${technician.portraitUrl ? 'has-photo' : ''}`} aria-hidden="true">
-        {technician.portraitUrl && <img className="portrait-photo" src={technician.portraitUrl} alt="" loading="lazy" />}
-        <span className="portrait-label">{displayTrade(technician.trade)}</span>
-        <span className="portrait-person">{initials}</span>
-      </div>
+      <button type="button" className="portrait-trigger" onClick={() => setProfileOpen(true)} aria-label={`View ${technician.firstName}'s profile`}>
+        <div className={`portrait ${tradeClass(technician.trade)} ${technician.portraitUrl ? 'has-photo' : ''}`} aria-hidden="true">
+          {technician.portraitUrl && <img className="portrait-photo" src={technician.portraitUrl} alt="" loading="lazy" />}
+          <span className="portrait-label">{displayTrade(technician.trade)}</span>
+          <span className="portrait-person">{initials}</span>
+        </div>
+      </button>
       <div className="card-meta">
         <div>
-          <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>{technician.firstName}<span className="verified-badge"><ShieldCheck size={12} /> Verified</span>{technician.isDemo && <span className="demo-badge">Demo profile</span>}</h2>
+          <h2 className="card-name" data-testid={`text-technician-name-${technician.id}`}>
+            <button type="button" className="card-name-button" onClick={() => setProfileOpen(true)}>{technician.firstName}</button>
+            <span className="verified-badge"><ShieldCheck size={12} /> Verified</span>
+            {technician.isDemo && <span className="demo-badge" data-testid={`badge-demo-${technician.id}`}>Demo profile</span>}
+          </h2>
           <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
         </div>
-      <div className="card-price">From <strong>{money.format(technician.startingPriceMxn)}</strong></div>
+        <div className="card-price">From <strong>{money.format(technician.startingPriceMxn)}</strong></div>
       </div>
       <p className="card-trade">{displayTrade(technician.trade)}</p>
       <p className="card-description">{technician.description}</p>
+      {technician.serviceTags.length > 0 && <div className="service-tags" aria-label="Services offered">
+        {technician.serviceTags.map((tag) => <span key={tag} className="service-tag">{tag}</span>)}
+      </div>}
       <div className="card-experience"><Wrench size={14} aria-hidden="true" /> {technician.yearsExperience} {technician.yearsExperience === 1 ? 'year' : 'years'} of experience</div>
+      {(technician.availability || technician.responseTime) && <div className="card-schedule">
+        {technician.availability && <span><CalendarDays size={13} aria-hidden="true" /> {technician.availability}</span>}
+        {technician.responseTime && <span><Clock3 size={13} aria-hidden="true" /> {technician.responseTime}</span>}
+      </div>}
       <div className="rating-summary" data-testid={`rating-summary-${technician.id}`}>
         <span className="rating-score"><Star size={15} fill="currentColor" /> {technician.averageRating === null ? 'No ratings yet' : technician.averageRating.toFixed(1)}</span>
         <span className="rating-jobs">{technician.completedJobs} completed {technician.completedJobs === 1 ? 'job' : 'jobs'}</span>
       </div>
-      {technician.recentComments.filter((entry) => entry.comment.trim()).length > 0 ? <div className="recent-comments" data-testid={`comments-technician-${technician.id}`}>
-        {technician.recentComments.filter((entry) => entry.comment.trim()).slice(0, 3).map((entry, commentIndex) => <blockquote key={`${entry.createdAt}-${commentIndex}`} className="recent-comment">
-          <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>{Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={10} fill="currentColor" />)}</span>
+      {comments.length > 0 ? <div className="recent-comments" data-testid={`comments-technician-${technician.id}`}>
+        {comments.slice(0, 3).map((entry, commentIndex) => <blockquote key={`${entry.createdAt}-${commentIndex}`} className="recent-comment">
+          <div className="comment-head">
+            <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>{Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={10} fill="currentColor" />)}</span>
+            <span className="comment-date">{dateLabel(entry.createdAt)}</span>
+          </div>
           <span>{entry.comment}</span>
         </blockquote>)}
       </div> : <p className="no-ratings" data-testid={`empty-rating-${technician.id}`}>No customer feedback yet. Be the first to share your experience.</p>}
-      <QuoteRequestButton technician={technician} />
+      <div className="card-actions">
+        <button type="button" className="view-profile-button" onClick={() => setProfileOpen(true)} data-testid={`button-view-profile-${technician.id}`}>View profile</button>
+        <QuoteRequestButton technician={technician} />
+      </div>
+      {profileOpen && <TechnicianProfileDialog technician={technician} onClose={() => setProfileOpen(false)} />}
     </article>
   );
+}
+
+function TechnicianProfileDialog({ technician, onClose }: { technician: Technician; onClose: () => void }) {
+  const initials = technician.firstName.trim().slice(0, 1).toLocaleUpperCase('en-US');
+  const comments = technician.recentComments.filter((entry) => entry.comment.trim());
+  return <div className="quote-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="quote-dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby={`profile-title-${technician.id}`} data-testid={`dialog-profile-${technician.id}`}>
+      <button className="quote-close" type="button" aria-label="Close technician profile" onClick={onClose}><X size={18} /></button>
+      <div className="profile-dialog-head">
+        <div className={`profile-dialog-avatar ${tradeClass(technician.trade)} ${technician.portraitUrl ? 'has-photo' : ''}`}>
+          {technician.portraitUrl ? <img src={technician.portraitUrl} alt={technician.firstName} /> : <span>{initials}</span>}
+        </div>
+        <div>
+          <p className="eyebrow">{displayTrade(technician.trade)}</p>
+          <h2 id={`profile-title-${technician.id}`} className="profile-dialog-name">
+            {technician.firstName}
+            <span className="verified-badge"><ShieldCheck size={12} /> Verified</span>
+            {technician.isDemo && <span className="demo-badge">Demo profile</span>}
+          </h2>
+          <p className="card-zone"><MapPin size={13} aria-hidden="true" /> {technician.zone}</p>
+        </div>
+      </div>
+      <div className="profile-dialog-stats">
+        <div><span>Starting price</span><strong>{money.format(technician.startingPriceMxn)}</strong></div>
+        <div><span>Experience</span><strong>{technician.yearsExperience} {technician.yearsExperience === 1 ? 'yr' : 'yrs'}</strong></div>
+        <div><span>Completed jobs</span><strong>{technician.completedJobs}</strong></div>
+        <div><span>Rating</span><strong>{technician.averageRating === null ? 'New' : `${technician.averageRating.toFixed(1)} / 5`}</strong></div>
+      </div>
+      <p className="profile-dialog-bio">{technician.description}</p>
+      {technician.serviceTags.length > 0 && <div className="profile-dialog-section">
+        <h3>Services offered</h3>
+        <div className="service-tags">{technician.serviceTags.map((tag) => <span key={tag} className="service-tag">{tag}</span>)}</div>
+      </div>}
+      {(technician.availability || technician.responseTime) && <div className="profile-dialog-section">
+        <h3>Availability & response</h3>
+        <div className="card-schedule">
+          {technician.availability && <span><CalendarDays size={14} aria-hidden="true" /> {technician.availability}</span>}
+          {technician.responseTime && <span><Clock3 size={14} aria-hidden="true" /> {technician.responseTime}</span>}
+        </div>
+      </div>}
+      <div className="profile-dialog-section">
+        <h3>Recent reviews</h3>
+        {comments.length > 0 ? <div className="recent-comments">
+          {comments.map((entry, idx) => <blockquote key={`${entry.createdAt}-${idx}`} className="recent-comment">
+            <div className="comment-head">
+              <span className="comment-stars" aria-label={`${entry.stars} out of 5 stars`}>{Array.from({ length: entry.stars }, (_, starIndex) => <Star key={starIndex} size={11} fill="currentColor" />)}</span>
+              <span className="comment-date">{dateLabel(entry.createdAt)}</span>
+            </div>
+            <span>{entry.comment}</span>
+          </blockquote>)}
+        </div> : <p className="no-ratings">No customer feedback yet.</p>}
+      </div>
+      <div className="profile-dialog-footer">
+        <QuoteRequestButton technician={technician} />
+      </div>
+    </section>
+  </div>;
 }
 
 function QuoteRequestButton({ technician }: { technician: Technician }) {

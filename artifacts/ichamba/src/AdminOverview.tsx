@@ -1,6 +1,17 @@
-import { useGetAdminSummary, useListAdminQuoteRequests, useListAdminTechnicians } from '@workspace/api-client-react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getGetAdminSummaryQueryKey,
+  getListAdminQuoteRequestsQueryKey,
+  getListAdminTechniciansQueryKey,
+  getListTechniciansQueryKey,
+  useDeleteDemoData,
+  useGetAdminSummary,
+  useListAdminQuoteRequests,
+  useListAdminTechnicians,
+} from '@workspace/api-client-react';
 import type { AdminQuoteRequest, AdminTechnician } from '@workspace/api-client-react';
-import { AlertCircle, Download, RefreshCw, Star } from 'lucide-react';
+import { AlertCircle, Download, RefreshCw, Star, Trash2 } from 'lucide-react';
 import { displayTrade } from './trades';
 
 const technicianStatuses = [
@@ -98,11 +109,38 @@ function StatusMetricCard({
 }
 
 export default function AdminOverview() {
+  const queryClient = useQueryClient();
   const summaryQuery = useGetAdminSummary();
   const technicianQuery = useListAdminTechnicians();
   const requestQuery = useListAdminQuoteRequests();
+  const deleteDemo = useDeleteDemoData();
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removeResult, setRemoveResult] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const summary = summaryQuery.data;
   const maxTradeCount = Math.max(1, ...(summary?.verifiedTechniciansByTrade.map((item) => item.count) ?? []));
+  const demoTechCount = technicianQuery.data?.filter((item) => item.isDemo).length ?? 0;
+  const demoRequestCount = requestQuery.data?.filter((item) => item.isDemo).length ?? 0;
+  const hasDemoData = demoTechCount > 0 || demoRequestCount > 0;
+
+  const confirmDeleteDemoData = async () => {
+    setRemoveError(null);
+    try {
+      const deleted = await deleteDemo.mutateAsync();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetAdminSummaryQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListAdminTechniciansQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListAdminQuoteRequestsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getListTechniciansQueryKey() }),
+      ]);
+      setConfirmRemove(false);
+      setRemoveResult(
+        `Removed ${deleted.techniciansDeleted} demo profiles, ${deleted.requestsDeleted} requests, and ${deleted.ratingsDeleted} reviews.`,
+      );
+    } catch {
+      setRemoveError('Could not remove demo data. Please try again.');
+    }
+  };
 
   return <section className="admin-overview" aria-label="Admin overview">
     <div className="overview-toolbar">
@@ -110,15 +148,35 @@ export default function AdminOverview() {
         <p className="admin-kicker">AT A GLANCE</p>
         <h2>Overview</h2>
       </div>
-      <div className="overview-exports" aria-label="Download CSV exports">
+      <div className="overview-exports" aria-label="Admin actions and CSV exports">
         <button type="button" onClick={() => technicianQuery.data && exportTechnicians(technicianQuery.data)} disabled={!technicianQuery.data || technicianQuery.isError} data-testid="button-export-technicians">
           <Download size={15} /> Technicians CSV
         </button>
         <button type="button" onClick={() => requestQuery.data && exportRequests(requestQuery.data)} disabled={!requestQuery.data || requestQuery.isError} data-testid="button-export-requests">
           <Download size={15} /> Requests CSV
         </button>
+        <button
+          type="button"
+          className="danger-action-button"
+          onClick={() => { setConfirmRemove((current) => !current); setRemoveError(null); }}
+          disabled={deleteDemo.isPending || !hasDemoData}
+          data-testid="button-remove-demo-data"
+        >
+          <Trash2 size={15} /> {hasDemoData ? `Remove all demo data (${demoTechCount})` : 'No demo data'}
+        </button>
       </div>
     </div>
+    {confirmRemove && <div className="demo-confirm-bar" role="alert">
+      <span>Remove all demo profiles, fictional clients, requests, and reviews? Real user data will stay untouched.</span>
+      <div className="demo-confirm-actions">
+        <button type="button" onClick={() => setConfirmRemove(false)} disabled={deleteDemo.isPending}>Cancel</button>
+        <button type="button" className="danger-confirm" onClick={() => void confirmDeleteDemoData()} disabled={deleteDemo.isPending} data-testid="button-confirm-remove-demo">
+          {deleteDemo.isPending ? 'Removing…' : 'Confirm remove'}
+        </button>
+      </div>
+    </div>}
+    {removeResult && <p className="demo-remove-feedback" role="status" data-testid="text-demo-removed">{removeResult}</p>}
+    {removeError && <p className="overview-export-error" role="alert">{removeError}</p>}
 
     {summaryQuery.isLoading ? <div className="overview-loading" aria-label="Loading overview"><div /><div /><div /></div> :
       summaryQuery.isError || !summary ? <div className="overview-error" role="alert">
