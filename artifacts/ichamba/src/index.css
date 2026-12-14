@@ -779,6 +779,10 @@
 .portrait.remodelacion { background:linear-gradient(135deg,#fff0df,#f3d6bb); }
 .portrait.clima { background:linear-gradient(135deg,#e6f2f8,#cbdfea); }
 .portrait.albanileria { background:linear-gradient(135deg,#eee9e1,#d8ccbb); }
+.intro { margin-bottom:22px; }
+.category-nav { margin:0 0 22px; border:1px solid #e4e9f0; border-radius:12px; overflow:hidden; }
+.category-nav-inner { width:100%; max-width:none; margin:0; }
+.category-tab:first-child { border-left:0; }
 
 @media (max-width:600px) {
   .category-nav-inner { width:100%; min-height:75px; justify-content:flex-start; padding:0 9px; }

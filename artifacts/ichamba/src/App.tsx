@@ -61,41 +61,10 @@ function serverValidationMessage(error: unknown, fallback: string) {
 
 function Header() {
   const auth = useAuth();
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
   const { tradeFilter, setTradeFilter } = useTradeFilter();
-  const selectCategory = (trade: TradeFilter) => {
-    setTradeFilter(trade);
-    if (location !== '/') setLocation('/');
-  };
   return (
     <>
-      <nav className="category-nav" aria-label="Browse by service">
-        <div className="category-nav-inner">
-          <button
-            type="button"
-            className={`category-tab ${tradeFilter === 'All' ? 'active' : ''}`}
-            onClick={() => selectCategory('All')}
-            aria-pressed={tradeFilter === 'All'}
-            data-testid="category-all"
-          >
-            <allServicesCategory.icon size={25} aria-hidden="true" />
-            <span>{allServicesCategory.label}</span>
-          </button>
-          {tradeCategories.map(({ trade, label, icon: Icon }) => (
-            <button
-              key={trade}
-              type="button"
-              className={`category-tab ${tradeFilter === trade ? 'active' : ''}`}
-              onClick={() => selectCategory(trade)}
-              aria-pressed={tradeFilter === trade}
-              data-testid={`category-${trade.toLocaleLowerCase('en-US').replaceAll(/[^a-z0-9]+/g, '-')}`}
-            >
-              <Icon size={25} aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-      </nav>
       <header className="topbar">
         <div className="topbar-inner">
           <Link href="/" className="brand" onClick={() => setTradeFilter('All')} data-testid="link-home">
@@ -113,6 +82,43 @@ function Header() {
       </header>
     </>
   );
+}
+
+function CategoryNav() {
+  const [location, setLocation] = useLocation();
+  const { tradeFilter, setTradeFilter } = useTradeFilter();
+  const selectCategory = (trade: TradeFilter) => {
+    setTradeFilter(trade);
+    if (location !== '/') setLocation('/');
+  };
+
+  return <nav className="category-nav" aria-label="Browse by service">
+    <div className="category-nav-inner">
+      <button
+        type="button"
+        className={`category-tab ${tradeFilter === 'All' ? 'active' : ''}`}
+        onClick={() => selectCategory('All')}
+        aria-pressed={tradeFilter === 'All'}
+        data-testid="category-all"
+      >
+        <allServicesCategory.icon size={25} aria-hidden="true" />
+        <span>{allServicesCategory.label}</span>
+      </button>
+      {tradeCategories.map(({ trade, label, icon: Icon }) => (
+        <button
+          key={trade}
+          type="button"
+          className={`category-tab ${tradeFilter === trade ? 'active' : ''}`}
+          onClick={() => selectCategory(trade)}
+          aria-pressed={tradeFilter === trade}
+          data-testid={`category-${trade.toLocaleLowerCase('en-US').replaceAll(/[^a-z0-9]+/g, '-')}`}
+        >
+          <Icon size={25} aria-hidden="true" />
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  </nav>;
 }
 
 function SignInGate({ title, text, returnTo }: { title: string; text: string; returnTo: string }) {
@@ -297,6 +303,7 @@ function Directory() {
           <div className="trust-note"><span className="trust-icon"><ShieldCheck size={15} /></span><span>Clear profiles. No pricing surprises.</span></div>
         </div>
       </section>
+      <CategoryNav />
       <section className="filters" aria-label="Technician filters">
         <label className="search-box">
           <Search size={16} aria-hidden="true" />
