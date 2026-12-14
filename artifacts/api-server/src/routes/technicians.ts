@@ -18,12 +18,22 @@ const publicFields = {
   startingPriceMxn: techniciansTable.startingPriceMxn,
   description: techniciansTable.description,
   status: techniciansTable.status,
+  portraitUrl: techniciansTable.portraitUrl,
+  serviceTags: techniciansTable.serviceTags,
+  availability: techniciansTable.availability,
+  responseTime: techniciansTable.responseTime,
+  isDemo: techniciansTable.isDemo,
   createdAt: techniciansTable.createdAt,
+};
+
+const directoryFields = {
+  ...publicFields,
+  demoCompletedJobs: techniciansTable.demoCompletedJobs,
 };
 
 router.get("/technicians", async (_req, res): Promise<void> => {
   const rows = await db
-    .select(publicFields)
+    .select(directoryFields)
     .from(techniciansTable)
     .where(eq(techniciansTable.status, "Verified"))
     .orderBy(desc(techniciansTable.createdAt), desc(techniciansTable.id));
@@ -44,6 +54,7 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       .where(and(
         inArray(quoteRequestsTable.technicianId, technicianIds),
         eq(quoteRequestsTable.status, "Completed"),
+        eq(quoteRequestsTable.isDemo, false),
       ))
       .groupBy(quoteRequestsTable.technicianId),
     db
@@ -62,6 +73,7 @@ router.get("/technicians", async (_req, res): Promise<void> => {
       technicianId: ratingsTable.technicianId,
       stars: ratingsTable.stars,
       comment: ratingsTable.comment,
+      isDemo: ratingsTable.isDemo,
       createdAt: ratingsTable.createdAt,
       rank: sql<number>`row_number() over (
         partition by ${ratingsTable.technicianId}
@@ -91,19 +103,24 @@ router.get("/technicians", async (_req, res): Promise<void> => {
     row.technicianId,
     row.averageRating === null ? null : Math.round(Number(row.averageRating) * 10) / 10,
   ]));
-  const commentsByTechnician = new Map<number, { stars: number; comment: string; createdAt: Date }[]>();
+  const commentsByTechnician = new Map<number, { stars: number; comment: string; isDemo: boolean; createdAt: Date }[]>();
   for (const row of commentRows) {
     const comments = commentsByTechnician.get(row.technicianId) ?? [];
-    comments.push({ stars: row.stars, comment: row.comment, createdAt: row.createdAt });
+    comments.push({ stars: row.stars, comment: row.comment, isDemo: row.isDemo, createdAt: row.createdAt });
     commentsByTechnician.set(row.technicianId, comments);
   }
 
-  res.json(ListTechniciansResponse.parse(rows.map((technician) => ({
-    ...technician,
-    averageRating: averageByTechnician.get(technician.id) ?? null,
-    completedJobs: completedByTechnician.get(technician.id) ?? 0,
-    recentComments: commentsByTechnician.get(technician.id) ?? [],
-  }))));
+  res.json(ListTechniciansResponse.parse(rows.map((technician) => {
+    const { demoCompletedJobs, ...publicTechnician } = technician;
+    return {
+      ...publicTechnician,
+      averageRating: averageByTechnician.get(technician.id) ?? null,
+      completedJobs: technician.isDemo
+        ? demoCompletedJobs
+        : completedByTechnician.get(technician.id) ?? 0,
+      recentComments: commentsByTechnician.get(technician.id) ?? [],
+    };
+  })));
 });
 
 router.post("/technicians", async (req, res): Promise<void> => {

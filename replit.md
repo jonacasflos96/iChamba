@@ -52,6 +52,7 @@ iChamba connects people in Mexico who need small home repairs with local technic
 
 - Keep all user-facing app text—including navigation, forms, buttons, placeholders, validation errors, and confirmation screens—in English. Display prices in MXN.
 - Use a light, white interface with deep navy and orange accents; prioritize mobile use.
+- Preserve the supplied iChamba logo as-is, including its green leaf-shaped letter; do not recolor it during theme updates.
 - Use Replit Auth for technician registration, quote requests, ratings, and `/admin`; visitors can browse the directory without signing in.
 
 ## Gotchas

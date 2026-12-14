@@ -6,6 +6,7 @@ import quoteRequestsRouter from "./quote-requests";
 import myRequestsRouter from "./my-requests";
 import adminRouter from "./admin";
 import ratingsRouter from "./ratings";
+import publicObjectsRouter from "./public-objects";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(quoteRequestsRouter);
 router.use(myRequestsRouter);
 router.use(adminRouter);
 router.use(ratingsRouter);
+router.use(publicObjectsRouter);
 
 export default router;

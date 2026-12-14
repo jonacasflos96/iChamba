@@ -1,7 +1,15 @@
 import { Router, type IRouter } from "express";
-import { avg, count, desc, eq } from "drizzle-orm";
-import { db, quoteRequestsTable, ratingsTable, techniciansTable } from "@workspace/db";
+import { and, avg, count, desc, eq, sql } from "drizzle-orm";
 import {
+  db,
+  demoClientsTable,
+  demoSeedControlTable,
+  quoteRequestsTable,
+  ratingsTable,
+  techniciansTable,
+} from "@workspace/db";
+import {
+  DeleteDemoDataResponse,
   GetAdminSummaryResponse,
   ListAdminQuoteRequestsResponse,
   ListAdminTechniciansResponse,
@@ -25,6 +33,7 @@ const quoteRequestFields = {
   repairDescription: quoteRequestsTable.repairDescription,
   preferredDate: quoteRequestsTable.preferredDate,
   status: quoteRequestsTable.status,
+  isDemo: quoteRequestsTable.isDemo,
   createdAt: quoteRequestsTable.createdAt,
   technicianFirstName: techniciansTable.firstName,
   technicianTrade: techniciansTable.trade,
@@ -32,12 +41,17 @@ const quoteRequestFields = {
 
 router.get("/admin/summary", async (_req, res): Promise<void> => {
   const [technicianRows, requestRows, ratingRows, tradeRows] = await Promise.all([
-    db.select({ status: techniciansTable.status, count: count() }).from(techniciansTable).groupBy(techniciansTable.status),
-    db.select({ status: quoteRequestsTable.status, count: count() }).from(quoteRequestsTable).groupBy(quoteRequestsTable.status),
-    db.select({ averageRating: avg(ratingsTable.stars) }).from(ratingsTable),
+    db.select({ status: techniciansTable.status, count: count() }).from(techniciansTable)
+      .where(eq(techniciansTable.isDemo, false))
+      .groupBy(techniciansTable.status),
+    db.select({ status: quoteRequestsTable.status, count: count() }).from(quoteRequestsTable)
+      .where(eq(quoteRequestsTable.isDemo, false))
+      .groupBy(quoteRequestsTable.status),
+    db.select({ averageRating: avg(ratingsTable.stars) }).from(ratingsTable)
+      .where(eq(ratingsTable.isDemo, false)),
     db.select({ trade: techniciansTable.trade, count: count() })
       .from(techniciansTable)
-      .where(eq(techniciansTable.status, "Verified"))
+      .where(and(eq(techniciansTable.status, "Verified"), eq(techniciansTable.isDemo, false)))
       .groupBy(techniciansTable.trade),
   ]);
 
@@ -88,6 +102,12 @@ router.get("/admin/technicians", async (_req, res): Promise<void> => {
       startingPriceMxn: techniciansTable.startingPriceMxn,
       description: techniciansTable.description,
       status: techniciansTable.status,
+      portraitUrl: techniciansTable.portraitUrl,
+      serviceTags: techniciansTable.serviceTags,
+      availability: techniciansTable.availability,
+      responseTime: techniciansTable.responseTime,
+      isDemo: techniciansTable.isDemo,
+      demoCompletedJobs: techniciansTable.demoCompletedJobs,
       createdAt: techniciansTable.createdAt,
     })
     .from(techniciansTable)
@@ -123,6 +143,12 @@ router.patch("/admin/technicians/:id/status", async (req, res): Promise<void> =>
       startingPriceMxn: techniciansTable.startingPriceMxn,
       description: techniciansTable.description,
       status: techniciansTable.status,
+      portraitUrl: techniciansTable.portraitUrl,
+      serviceTags: techniciansTable.serviceTags,
+      availability: techniciansTable.availability,
+      responseTime: techniciansTable.responseTime,
+      isDemo: techniciansTable.isDemo,
+      demoCompletedJobs: techniciansTable.demoCompletedJobs,
       createdAt: techniciansTable.createdAt,
     });
 
@@ -132,6 +158,40 @@ router.patch("/admin/technicians/:id/status", async (req, res): Promise<void> =>
   }
 
   res.json(UpdateTechnicianStatusResponse.parse(updated));
+});
+
+router.delete("/admin/demo-data", async (_req, res): Promise<void> => {
+  const deleted = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(584193721)`);
+    const ratings = await tx.delete(ratingsTable)
+      .where(eq(ratingsTable.isDemo, true))
+      .returning({ id: ratingsTable.id });
+    const requests = await tx.delete(quoteRequestsTable)
+      .where(eq(quoteRequestsTable.isDemo, true))
+      .returning({ id: quoteRequestsTable.id });
+    const technicians = await tx.delete(techniciansTable)
+      .where(eq(techniciansTable.isDemo, true))
+      .returning({ id: techniciansTable.id });
+    const clients = await tx.delete(demoClientsTable)
+      .where(eq(demoClientsTable.isDemo, true))
+      .returning({ id: demoClientsTable.id });
+
+    await tx.insert(demoSeedControlTable)
+      .values({ id: 1, enabled: false, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: demoSeedControlTable.id,
+        set: { enabled: false, updatedAt: new Date() },
+      });
+
+    return {
+      techniciansDeleted: technicians.length,
+      requestsDeleted: requests.length,
+      ratingsDeleted: ratings.length,
+      clientsDeleted: clients.length,
+    };
+  });
+
+  res.json(DeleteDemoDataResponse.parse(deleted));
 });
 
 router.get("/admin/quote-requests", async (_req, res): Promise<void> => {

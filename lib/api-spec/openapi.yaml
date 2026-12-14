@@ -121,6 +121,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /storage/public-objects/{filePath}:
+    get:
+      operationId: getPublicObject
+      tags: [storage]
+      summary: Serve a public image from app storage
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public image bytes
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: File not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /admin/technicians:
     get:
       operationId: listAdminTechnicians
@@ -159,6 +184,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminSummary"
+        "401":
+          description: Sign-in is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Administrator access is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/demo-data:
+    delete:
+      operationId: deleteDemoData
+      tags: [administration]
+      summary: Remove all seeded demo records
+      responses:
+        "200":
+          description: Demo records removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoDataDeleteResult"
         "401":
           description: Sign-in is required
           content:
@@ -567,6 +616,18 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        portraitUrl:
+          type: [string, "null"]
+        serviceTags:
+          type: array
+          items:
+            type: string
+        availability:
+          type: [string, "null"]
+        responseTime:
+          type: [string, "null"]
+        isDemo:
+          type: boolean
         averageRating:
           type: [number, "null"]
           minimum: 1
@@ -591,6 +652,11 @@ components:
         - startingPriceMxn
         - description
         - status
+        - portraitUrl
+        - serviceTags
+        - availability
+        - responseTime
+        - isDemo
         - averageRating
         - completedJobs
         - recentComments
@@ -614,6 +680,8 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        isDemo:
+          type: boolean
         createdAt:
           type: string
           format: date-time
@@ -626,6 +694,7 @@ components:
         - startingPriceMxn
         - description
         - status
+        - isDemo
         - createdAt
     AdminTechnician:
       type: object
@@ -648,6 +717,20 @@ components:
           type: string
         status:
           $ref: "#/components/schemas/TechnicianStatus"
+        portraitUrl:
+          type: [string, "null"]
+        serviceTags:
+          type: array
+          items:
+            type: string
+        availability:
+          type: [string, "null"]
+        responseTime:
+          type: [string, "null"]
+        isDemo:
+          type: boolean
+        demoCompletedJobs:
+          type: integer
         createdAt:
           type: string
           format: date-time
@@ -661,7 +744,29 @@ components:
         - startingPriceMxn
         - description
         - status
+        - portraitUrl
+        - serviceTags
+        - availability
+        - responseTime
+        - isDemo
+        - demoCompletedJobs
         - createdAt
+    DemoDataDeleteResult:
+      type: object
+      properties:
+        techniciansDeleted:
+          type: integer
+          minimum: 0
+        requestsDeleted:
+          type: integer
+          minimum: 0
+        ratingsDeleted:
+          type: integer
+          minimum: 0
+        clientsDeleted:
+          type: integer
+          minimum: 0
+      required: [techniciansDeleted, requestsDeleted, ratingsDeleted, clientsDeleted]
     AdminTechnicianStatusCount:
       type: object
       properties:
@@ -754,6 +859,8 @@ components:
           format: date
         status:
           $ref: "#/components/schemas/QuoteRequestStatus"
+        isDemo:
+          type: boolean
         createdAt:
           type: string
           format: date-time
@@ -765,6 +872,7 @@ components:
         - repairDescription
         - preferredDate
         - status
+        - isDemo
         - createdAt
     MyQuoteRequest:
       allOf:
@@ -828,10 +936,12 @@ components:
         comment:
           type: string
           maxLength: 200
+        isDemo:
+          type: boolean
         createdAt:
           type: string
           format: date-time
-      required: [stars, comment, createdAt]
+      required: [stars, comment, isDemo, createdAt]
     RatingLinkDetails:
       type: object
       properties:

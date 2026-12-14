@@ -21,3 +21,5 @@ export * from "./technicians";
 export * from "./quote-requests";
 export * from "./ratings";
 export * from "./auth";
+export * from "./demo-clients";
+export * from "./demo-seed-control";

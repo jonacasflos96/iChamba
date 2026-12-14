@@ -1,4 +1,4 @@
-import { check, index, integer, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgTable, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { quoteRequestsTable } from "./quote-requests";
 import { techniciansTable } from "./technicians";
@@ -15,6 +15,8 @@ export const ratingsTable = pgTable(
       .references(() => techniciansTable.id),
     stars: integer("stars").notNull(),
     comment: text("comment").notNull(),
+    isDemo: boolean("is_demo").notNull().default(false),
+    demoKey: text("demo_key").unique(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

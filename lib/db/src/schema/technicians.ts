@@ -1,4 +1,5 @@
-import { index, pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { usersTable } from "./auth";
 
 export const techniciansTable = pgTable(
@@ -14,6 +15,13 @@ export const techniciansTable = pgTable(
     startingPriceMxn: integer("starting_price_mxn").notNull(),
     description: text("description").notNull(),
     status: text("status").notNull().default("Pending"),
+    portraitUrl: text("portrait_url"),
+    serviceTags: text("service_tags").array().notNull().default(sql`ARRAY[]::text[]`),
+    availability: text("availability"),
+    responseTime: text("response_time"),
+    isDemo: boolean("is_demo").notNull().default(false),
+    demoKey: text("demo_key").unique(),
+    demoCompletedJobs: integer("demo_completed_jobs").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("ichamba_technicians_owner_id_idx").on(table.ownerId)],

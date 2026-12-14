@@ -53,13 +53,21 @@ router.post("/technicians/:id/quote-requests", async (req, res): Promise<void> =
   }
 
   const [technician] = await db
-    .select({ id: techniciansTable.id, status: techniciansTable.status })
+    .select({
+      id: techniciansTable.id,
+      status: techniciansTable.status,
+      isDemo: techniciansTable.isDemo,
+    })
     .from(techniciansTable)
     .where(eq(techniciansTable.id, params.data.id))
     .limit(1);
 
   if (!technician || technician.status !== "Verified") {
     res.status(404).json({ error: "This technician is not available for quote requests." });
+    return;
+  }
+  if (technician.isDemo) {
+    res.status(409).json({ error: "Demo profiles do not accept quote requests." });
     return;
   }
 
