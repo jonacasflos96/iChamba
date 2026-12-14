@@ -365,6 +365,7 @@ function TechnicianSkeleton() {
 }
 
 function Directory() {
+  const auth = useAuth();
   const query = useListTechnicians();
   const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey(), retry: 1 } });
   const { tradeFilter, setTradeFilter } = useTradeFilter();
@@ -444,7 +445,10 @@ function Directory() {
       )}
       <footer className="directory-footer">
         <span>iChamba · Trusted local trades, close to home.</span>
-        <span>{health.data?.status === 'ok' ? 'Service available' : 'Made for neighborhood life'} · <Link href="/registro">Are you a technician? Join</Link></span>
+        <span>
+          {health.data?.status === 'ok' ? 'Service available' : 'Made for neighborhood life'}
+          {auth.user?.role !== 'client' && <> · <Link href={auth.user?.role === 'technician' ? '/my-profile' : '/registro'}>{auth.user?.role === 'technician' ? 'Manage my profile' : 'Are you a technician? Join'}</Link></>}
+        </span>
       </footer>
     </main>
   );
@@ -512,7 +516,7 @@ function Registration() {
     if (!profile) return;
     setValues({
       firstName: profile.firstName,
-      trade: profile.trade,
+      trade: (profile.trade === 'General repairs' ? 'Repairs' : profile.trade) as Trade,
       zone: profile.zone,
       whatsappPhone: profile.whatsappPhone.replace(/^\+?52/, ''),
       yearsExperience: String(profile.yearsExperience),
