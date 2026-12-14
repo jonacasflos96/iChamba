@@ -151,13 +151,17 @@ function CategoryNav() {
   </nav>;
 }
 
+function AuthHomeLogo() {
+  return <Link href="/" className="auth-home-link" aria-label="iChamba home">
+    <BrandLogo className="auth-home-logo" />
+  </Link>;
+}
+
 function SignInGate({ title, text, returnTo }: { title: string; text: string; returnTo: string }) {
   const auth = useAuth();
-  const [location] = useLocation();
-  const standalonePage = location === '/admin' || location === '/rate';
   return <main className="auth-page">
     <section className="auth-card" aria-labelledby="auth-gate-title">
-      {standalonePage && <BrandLogo className="auth-brand-logo" />}
+      <AuthHomeLogo />
       <div className="auth-icon"><UserRound size={20} /></div>
       <p className="eyebrow">Secure account access</p>
       <h1 id="auth-gate-title">{title}</h1>
@@ -794,6 +798,7 @@ function Registration() {
     <main className="offer-page">
       <WhyJoinSection onCtaClick={() => auth.login('/registro')} />
       <section className="auth-card offer-auth-card" aria-labelledby="auth-gate-title">
+        <AuthHomeLogo />
         <div className="auth-icon"><UserRound size={20} /></div>
         <p className="eyebrow">Secure account access</p>
         <h1 id="auth-gate-title">Sign in to create your profile</h1>
@@ -835,6 +840,7 @@ function Registration() {
   return <main className="signup-wrap">
     <div className="signup-stack">
       <section className="signup-card" id="technician-signup-form" aria-labelledby="registration-title">
+      {!editing && <AuthHomeLogo />}
       <div className="signup-top"><span>{editing ? 'My technician profile' : 'Technician sign-up'}</span><span>Step {step + 1} of {questions.length}</span></div>
       {editing && <p className="profile-status-note">Profile status: <strong>{profile.status}</strong></p>}
       <div className="progress-track" aria-label={`Progress: ${Math.round(((step + 1) / questions.length) * 100)}%`}><div className="progress-fill" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
